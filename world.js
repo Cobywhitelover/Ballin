@@ -286,13 +286,15 @@ window.BallinWorld = (() => {
     const TRAIL = { ft: '#efe3a6', layup: '#46b3ff', three: '#3dff8b', elite: '#ff3a2a', world: '#fff1a8', one: '#ffffff' };
     const GOLD = ['#ffd23f', '#ffffff', '#fff1a8'];
     const hist = [];
-    const RIB = { layup: { c: '143,216,255', a: .85, w: 4, core: true }, three: { c: '61,255,139', a: .8, w: 5, core: true }, elite: { c: '255,58,42', a: .9, w: 6, core: true },
+    const RIB = { layup: { c: '143,216,255', a: .85, w: 4, core: true }, elite: { c: '255,58,42', a: .9, w: 6, core: true },
       world: { c: '255,210,63', a: .85, w: 6, core: true }, one: { rainbow: true, w: 8 } };
     const rr0 = () => Math.random() - .5;
     function star(x, y, r, c, rot){ g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = c; g.beginPath();
       for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, rad = i % 2 ? r * .38 : r; g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } g.closePath(); g.fill(); g.restore(); }
     function dust(x, wy, n, spread){ for (let i = 0; i < n; i++) parts.push({ t: 'dust', x: x + rr0() * spread, wy: wy + 6 + rr0() * 4, vx: rr0() * 1.2, vy: -Math.random() * .5, drag: .94, life: 900 + Math.random() * 500, s: 2 + Math.random() * 2.5, c: ['#8f8778', '#a89f8e', '#6f685c'][i % 3] }); }
     function bills(x, wy, n){ for (let i = 0; i < n; i++){ const d = Math.random() < .5 ? -1 : 1; parts.push({ t: 'bill', x, wy, vx: d * (.8 + Math.random() * 1.4), vy: -.4 + rr0() * .8, g: .03, drag: .985, vr: rr0() * .3, life: 1200 }); } }
+    // chunky 8-bit dollar bills that fling out sideways from the 3 Pointer streak
+    function cash(x, wy, n){ for (let i = 0; i < n; i++){ const d = Math.random() < .5 ? -1 : 1; parts.push({ t: 'cash', x: x + d * 6, wy, vx: d * (1.2 + Math.random() * 1.8), vy: -.6 + Math.random() * .8, g: .035, drag: .985, flip: Math.random() * 6, vf: .12 + Math.random() * .15, life: 1400 }); } }
     // what streams off the ball on the way up, per tier
     function emit(kind, x, wy, k, el){
       const R = Math.random;
@@ -300,9 +302,9 @@ window.BallinWorld = (() => {
       emit.air = false;
       if (kind === 'ft'){ if (R() < .35) parts.push({ x: x + rr0() * 4, wy: wy + 8, vx: rr0() * .3, vy: .3, life: 400, c: '#efe3a6', s: 1 }); return; }
       if (kind === 'layup'){ if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 5, wy: wy + 10, vx: 0, vy: .9, life: 300, c: 'rgba(190,235,255,.8)', s: .8 }); return; }
-      if (kind === 'three'){ parts.push({ x: x + rr0() * 6, wy: wy + 9, vx: rr0() * .5, vy: .4, life: 600, c: '#3dff8b', s: 1.4 });
-        if (R() < .6) parts.push({ t: 'streak', x: x + rr0() * 8, wy: wy + 8, vx: rr0() * .2, vy: 1.2, life: 280, c: 'rgba(255,255,255,.85)', s: .7 });
-        if (R() < .09) bills(x, wy + 4, 1); return; }
+      if (kind === 'three'){   // big cartoon streak (drawn with the ball) shedding 8-bit cash
+        if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 14, wy: wy + 14 + R() * 20, vx: rr0() * .2, vy: 1.6, life: 260, c: 'rgba(255,255,255,.9)', s: 1 });
+        if (R() < .3) cash(x, wy + 10 + R() * 40, 1); return; }
       if (kind === 'elite'){ for (let i = 0; i < 3; i++) parts.push({ x: x + rr0() * 5, wy: wy + 10, vx: rr0() * 1.2, vy: .8 + R() * 1.2, life: 450, c: ['#ff3a2a', '#ff7a1a', '#ffd23f'][i], s: 2 });
         if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 10, wy: wy + 6, vx: rr0() * .3, vy: 2, life: 220, c: 'rgba(255,120,90,.9)', s: 1 }); return; }
       if (kind === 'world'){ for (let i = 0; i < 2; i++) parts.push({ t: 'star', x: x + rr0() * 10, wy: wy + 8 + rr0() * 4, vx: rr0() * .8, vy: .3 + R() * .5, life: 900, c: GOLD[Math.floor(R() * 3)], s: 1.6 + R() * 1.8 }); return; }
@@ -318,7 +320,7 @@ window.BallinWorld = (() => {
       for (let i = 0; i < n; i++){ const a = i / n * 6.283, v = 1 + R() * (kind === 'one' ? 2.6 : 1.4);
         parts.push({ t: kind === 'world' || (kind === 'one' && i % 2) ? 'star' : 'dot', x, wy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: .97, life: 800,
           c: kind === 'one' ? NEON[i % 6] : kind === 'world' ? GOLD[i % 3] : { ft: '#efe3a6', layup: '#8fd8ff', three: '#3dff8b', elite: '#ff3a2a' }[kind], s: kind === 'world' || kind === 'one' ? 2.4 : 1.6 }); }
-      if (kind === 'three') bills(x, wy, 6);
+      if (kind === 'three') cash(x, wy, 14);
       if (kind === 'one') bills(x, wy, 12);
     }
     let lastX = 0, lastY = 0, ang = 0;
@@ -378,6 +380,11 @@ window.BallinWorld = (() => {
         if (p.t === 'dust'){ g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * .55; p.s += .045 * dt / 16; circ(p.x, Y, p.s, p.c); g.globalCompositeOperation = 'lighter'; }
         else if (p.t === 'star') star(p.x, Y, p.s, p.c, (p.rot = (p.rot || 0) + .08));
         else if (p.t === 'bill'){ g.globalCompositeOperation = 'source-over'; p.rot = (p.rot || 0) + p.vr; g.save(); g.translate(p.x, Y); g.rotate(p.rot); g.scale(1, Math.cos(p.rot * 2.3)); g.fillStyle = '#2f9e4a'; g.fillRect(-4, -2, 8, 4); g.fillStyle = '#bff5c8'; g.fillRect(-3, -1.2, 6, 2.4); g.fillStyle = '#1d6b30'; g.fillRect(-1, -1.2, 2, 2.4); g.restore(); g.globalCompositeOperation = 'lighter'; }
+        else if (p.t === 'cash'){ g.globalCompositeOperation = 'source-over'; p.flip += p.vf; const sx2 = Math.cos(p.flip), px = 1.7, W = 12, H = 6;
+          g.save(); g.translate(Math.round(p.x), Math.round(Y)); g.scale(Math.abs(sx2) < .2 ? .2 : sx2, 1);
+          const BILL = ['xxxxxxxxxxxx','x.o......o.x','x...$$$$...x','x...$$$$...x','x.o......o.x','xxxxxxxxxxxx'];
+          for (let r = 0; r < H; r++) for (let c = 0; c < W; c++){ const ch = BILL[r][c]; g.fillStyle = ch === 'x' ? '#0f4a1f' : ch === '$' ? '#eaffd0' : ch === 'o' ? '#9be8a8' : '#3fbf5c'; g.fillRect((c - W / 2) * px, (r - H / 2) * px, px + .05, px + .05); }
+          g.restore(); g.globalCompositeOperation = 'lighter'; }
         else if (p.t === 'streak'){ g.strokeStyle = p.c; g.lineWidth = p.s; g.beginPath(); g.moveTo(p.x, Y); g.lineTo(p.x - p.vx * 4, Y - p.vy * 4); g.stroke(); }
         else circ(p.x, Y, p.s, p.c); }
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -391,6 +398,21 @@ window.BallinWorld = (() => {
           g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke();
           if (rb.core){ g.strokeStyle = `rgba(255,255,255,${f * .6})`; g.lineWidth = rb.w * f * .35; g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke(); } }
         g.globalCompositeOperation = 'source-over'; }
+      if (kind === 'three' && hist.length > 3){   // big cartoonish green streak flaring out from under the ball
+        const X0 = bw / 2 + bx, Y0 = sy(wy), len = Math.min(140, hist.length * 4), n = 26, L = [], Rr = [], C = [];
+        for (let i = 0; i < n; i++){ const f = i / (n - 1), y = Y0 + 4 + len * (1 - f), x = X0 + Math.sin(t / 90 + i * .7) * 2.5 * (1 - f), w = 1.5 + Math.pow(f, 1.6) * 17 + Math.sin(t / 55 + i) * 1.4 * f;
+          C.push([x, y]); L.push([x - w, y]); Rr.push([x + w, y]); }
+        const shape = sc => { g.beginPath(); g.moveTo(C[0][0], C[0][1] + 4 * sc);
+          for (let i = 0; i < n; i++) g.lineTo(C[i][0] + (L[i][0] - C[i][0]) * sc, L[i][1]);
+          g.quadraticCurveTo(C[n - 1][0], C[n - 1][1] - 22 * sc, C[n - 1][0] + (Rr[n - 1][0] - C[n - 1][0]) * sc, Rr[n - 1][1]);
+          for (let i = n - 1; i >= 0; i--) g.lineTo(C[i][0] + (Rr[i][0] - C[i][0]) * sc, Rr[i][1]); g.closePath(); };
+        g.lineJoin = 'round';
+        shape(1); g.fillStyle = '#1fd46a'; g.fill(); g.lineWidth = 2.6; g.strokeStyle = '#0b4a22'; g.stroke();   // bold outline, cartoon style
+        shape(.66); g.fillStyle = '#7dffb0'; g.fill();
+        shape(.3); g.fillStyle = '#ffffff'; g.fill();
+        g.strokeStyle = '#0b4a22'; g.lineWidth = 1.6; g.lineCap = 'round';   // cartoon speed ticks beside the streak
+        for (let i = 3; i < n - 2; i += 4){ const [x, y] = C[i], w = Rr[i][0] - x; for (const d of [-1, 1]){ g.beginPath(); g.moveTo(x + d * (w + 4), y - 2); g.lineTo(x + d * (w + 4), y + 9); g.stroke(); } }
+      }
       if (kind === 'ft' && anim){ const el2 = nowT - anim.t0; for (let i = 0; i < 2; i++){ const kk = ((el2 / 520) + i * .5) % 1; g.globalAlpha = (1 - kk) * .9; g.strokeStyle = '#efe3a6'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Yb, 6 + kk * 22, 0, 6.3); g.stroke(); } g.globalAlpha = 1; }
       if (kind === 'one' && anim && !anim.landed){ const sh = 2.2; g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh); }
       const vx = X - lastX, vy = (wy - lastY); lastX = X; lastY = wy;
