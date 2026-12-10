@@ -350,3 +350,14 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 :root{--t-elite:#ff2a2a}
 .chip.t-elite{background:var(--t-elite);color:#fff}.pips i.t-elite,.segs i.t-elite{background:var(--t-elite);box-shadow:0 0 8px var(--t-elite)}
 .outcome.t-elite,.result.t-elite,.log li.t-elite{border-color:var(--t-elite)}
+
+/* points scale + tracker down the right side of the climb */
+.pgauge{position:absolute;top:0;right:0;bottom:0;width:clamp(84px,15vw,180px);overflow:hidden;-webkit-mask-image:linear-gradient(transparent 0,transparent 78px,#000 104px);mask-image:linear-gradient(transparent 0,transparent 78px,#000 104px);pointer-events:none;z-index:1}
+.pg-rail{position:absolute;top:0;bottom:0;right:clamp(8px,1.4vw,16px);width:3px;background:rgba(160,166,178,.55)}
+.pg-strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.pg-tick{position:absolute;right:clamp(4px,1vw,10px);transform:translateY(-50%);display:block}
+.pg-tick b{display:block;font:clamp(9px,1.1vw,12px)/1 var(--px);color:#d9dde5;background:rgba(10,14,32,.85);border:2px solid #8a8f98;padding:4px 6px;text-align:center;white-space:nowrap}
+.pg-tick.half b{font-size:clamp(7px,.85vw,10px);padding:2px 4px;opacity:.75}
+.pg-cap{position:absolute;right:clamp(10px,1.6vw,20px);transform:translateY(-150%);font:italic clamp(8px,.95vw,11px)/1 monospace;color:#c9cdd6;white-space:nowrap;text-shadow:1px 1px 0 #000}
+.pg-now{position:absolute;right:0;transform:translateY(-50%);font:clamp(9px,1.1vw,12px)/1 var(--px);color:#111;background:#ffd23f;border:2px solid #000;padding:4px 6px;white-space:nowrap;box-shadow:2px 2px 0 #000;z-index:2}
+@media (max-width:600px){.pg-cap{display:none}.pg-tick.half{display:none}}

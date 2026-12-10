@@ -847,39 +847,39 @@ const LTIERS = {
   world: { key: 'world', name: 'World Class', cls: 't-wc', sq: '🟨', snd: 'world' },
   one:   { key: 'one', name: 'One Of A Kind', cls: 't-one', sq: '🎆', snd: 'one' }
 };
-// points for one answer, 0-100: place r of N scores 110 x r / N, capped at 100; the single rarest answer scores 100
+// points for one answer, 0-100: place r of N scores 120 x r / N, capped at 100; the single rarest answer scores 100
 function ansPts(q, hitName){
   if (!q || !hitName) return 0;
   const list = scored(q), i = list.findIndex(a => a.name === hitName);
   if (i < 0) return 0;
-  return i === list.length - 1 ? 100 : Math.min(100, Math.max(1, Math.round(110 * (i + 1) / list.length)));
+  return i === list.length - 1 ? 100 : Math.min(100, Math.max(1, Math.round(120 * (i + 1) / list.length)));
 }
-// tiers by points (Max's bands): 0-15 Airball, 16-35 Free Throw, 36-55 Layup, 56-61 3 Pointer, 62-86 Elite Pull, 87-100 World Class
+// tiers by points (Max's bands, eased a little): 0-10 Airball, 11-28 Free Throw, 29-48 Layup, 49-56 3 Pointer, 57-80 Elite Pull, 81-100 World Class
 function ltierOf(q, hitName){
   if (!hitName) return LTIERS.air;
   const list = q ? scored(q) : [], i = list.findIndex(a => a.name === hitName);
   if (i >= 0 && i === list.length - 1) return LTIERS.one;
   const p = ansPts(q, hitName);
-  return p <= 15 ? LTIERS.air : p <= 35 ? LTIERS.ft : p <= 55 ? LTIERS.layup : p <= 61 ? LTIERS.three : p <= 86 ? LTIERS.elite : LTIERS.world;
+  return p <= 10 ? LTIERS.air : p <= 28 ? LTIERS.ft : p <= 48 ? LTIERS.layup : p <= 56 ? LTIERS.three : p <= 80 ? LTIERS.elite : LTIERS.world;
 }
 const LADDER = [
-  [0, 'THE WATCH PARTY', 'on the couch with the crew. the climb starts here.'],
-  [151, 'THE ROSE BOWL', 'a sunset crowd in the bowl. now we are talking.'],
-  [251, 'THE CHAMPIONSHIP PARADE', 'confetti, trophies, the whole city out for you.'],
+  [0, 'THE LOCKER ROOM', 'still lacing up. the climb starts here.'],
+  [151, 'THE STADIUM', 'out of the tunnel and under the lights.'],
+  [251, 'THE UPPER DECK', 'up in the nosebleeds and still rising.'],
   [351, 'THE GALAXY OF GREATS', 'floating among the legends.'],
-  [450, 'A CLASS OF ITS OWN', 'you could teach this stuff.']
+  [450, 'OUTER SPACE', 'out of this world. say hi to the shuttle.']
 ];
 const ladderOf = p => LADDER.filter(l => p >= l[0]).pop();
 const ladderPts = r => r.plays.reduce((s, p) => s + (p.pts || 0), 0);
 function ladderScreen(title, qs, base, onDone){
   let pts = 0; const plays = [], tiers = [];
-  app.innerHTML = `<section class="arena ladder" id="arena">
-    <canvas id="field" class="bgfield" aria-label="A soccer ball climbing through five levels as your points add up"></canvas>
+  app.innerHTML = `<section class="arena climbing" id="arena">
+    <canvas id="field" class="bgfield" aria-label="A football climbing from the locker room to outer space as your points add up"></canvas>
     <div class="wc-flash" id="wcf" aria-hidden="true"></div><div class="call" id="call" aria-live="polite"></div>
     <div class="ghud">
-      <div class="gl"><div class="gbox"><small>LEVEL</small><b id="spot"></b><span id="dd"></span></div></div>
+      <div class="gl"><div class="gbox"><small>POINTS</small><b id="gp">0</b></div></div>
       <div class="gc"><div class="pips" id="pips"></div><small id="pl"></small><span class="gt">${esc(title)}</span></div>
-      <div class="gr"><div class="gbox pts"><small>POINTS</small><b id="gp">0</b></div><button class="qbtn" data-go="home">QUIT</button></div>
+      <div class="gr"><button class="qbtn" data-go="home">QUIT</button></div>
     </div>
     <div class="stage"><div class="qbox" id="qb"></div><div class="toast" id="toast" aria-live="polite"></div></div>
     <form class="gbar" id="bar"></form>
@@ -891,8 +891,6 @@ function ladderScreen(title, qs, base, onDone){
   const $ = id => document.getElementById(id), hints = { left: 1 };
   const arena = $('arena'), qb = $('qb'), bar = $('bar'), call = $('call'), toast = $('toast');
   const refresh = () => {
-    const lv = ladderOf(pts);
-    $('spot').textContent = lv[1].replace(/^THE /, ''); $('dd').textContent = `level ${LADDER.indexOf(lv) + 1} of ${LADDER.length}`;
     $('pl').textContent = `QUESTION ${Math.min(plays.length + 1, qs.length)} OF ${qs.length}`;
     $('pips').innerHTML = qs.map((_, i) => `<i class="${tiers[i] ? tiers[i].cls : i === plays.length ? 'now' : ''}"></i>`).join('');
     const gp = $('gp'); if (gp.textContent !== String(pts)){ gp.textContent = pts; gp.parentNode.classList.remove('bump'); void gp.offsetWidth; gp.parentNode.classList.add('bump'); }
@@ -907,18 +905,16 @@ function ladderScreen(title, qs, base, onDone){
     if (i === qs.length - 1){ last = document.createElement('div'); last.className = 'this-is-it'; last.innerHTML = '<b>THIS IS IT</b><span>FINAL QUESTION</span>'; arena.appendChild(last); }
     askDrive(qb, bar, q, (text, hit) => {
       if (last){ last.remove(); last = null; }
-      const name = hit && hit.name, t = ltierOf(q, name), gain = ansPts(q, name), from = pts, lvBefore = ladderOf(pts);
+      const name = hit && hit.name, t = ltierOf(q, name), gain = ansPts(q, name), from = pts;
       pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain }); tiers.push(t);
       arena.classList.add('playing');
       toast.innerHTML = `<div class="outcome ${t.cls}">${chip(t)}<b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span></div>`;
       call.className = 'call'; call.textContent = '';
       SND(t.snd);
       (t === LTIERS.one ? oneOfAKind(arena, '+100 PTS') : Promise.resolve()).then(() => scene.play(from, pts, t.key, () => {
-        const lv = ladderOf(pts);
-        if (lv !== lvBefore){ call.textContent = 'LEVEL UP!'; call.className = 'call on big'; SND('first'); }
-        else if (t === LTIERS.air){ call.textContent = 'AIRBALL'; call.className = 'call on bad'; }
+        if (t === LTIERS.air){ call.textContent = 'AIRBALL'; call.className = 'call on bad'; }
         refresh();
-        later(() => step(i + 1), lv !== lvBefore ? 1800 : t === LTIERS.air ? 1300 : 900);
+        later(() => step(i + 1), t === LTIERS.air ? 1300 : 900);
       }));
     }, '▲ rarer answers climb higher ▲', hints);
   };
@@ -947,8 +943,8 @@ function home(){
   const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
-    <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the couch; dig deep for rare answers and climb from the watch party all the way to A Class of Its Own. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
-    <div class="ladder">${[['air', '0–15'], ['ft', '16–35'], ['layup', '36–55'], ['three', '56–61'], ['elite', '62–86'], ['world', '87–100']].map(([k, y]) => `<span>${chip(LTIERS[k])}<small>${y} pts</small></span>`).join('')}</div></div></section>
+    <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the couch; dig deep for rare answers and climb from the locker room all the way to outer space. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
+    <div class="ladder">${[['air', '0–10'], ['ft', '11–28'], ['layup', '29–48'], ['three', '49–56'], ['elite', '57–80'], ['world', '81–100']].map(([k, y]) => `<span>${chip(LTIERS[k])}<small>${y} pts</small></span>`).join('')}</div></div></section>
     <section class="band"><div class="wrap">
       ${DAILY_ONLY ? '' : `<div class="soc top"><h2>SPORT OF CHOICE</h2><p>Seven questions from just one sport. Basketball climbs the arena.</p>
         <div class="soc-row">${Object.entries(SPORTS).map(([k, s]) => `<button class="soc-s" data-go="sport-${k}"><span aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.mode}</small><i class="soc-price">${PRICES.sport}</i></button>`).join('')}</div></div>`}
