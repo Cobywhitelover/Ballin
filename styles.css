@@ -355,7 +355,7 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 @media (max-width:600px){.pg-cap{display:none}.pg-tick.half{display:none}}
 
 /* result after each answer (about 2s): no box, just text over the scene */
-:root{--l-ft:#ffd23f;--rainbow:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffd23f,#3dff8b,#29e7ff,#7a5cff,#ff2e88,#ff3b3b)}
+:root{--l-ft:#efe3a6;--rainbow:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffd23f,#3dff8b,#29e7ff,#7a5cff,#ff2e88,#ff3b3b)}
 .rbox{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:min(86vw,340px);text-align:center;animation:pop .3s both;transition:opacity .3s,transform .3s;pointer-events:none;text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.9)}
 .rbox b{font:clamp(26px,4.4vw,40px)/1 var(--px);color:#fff}.rbox span{color:#fff;font-size:clamp(14px,2vw,18px)}.rbox small{color:#d8d4f0;font-size:13px}
 .rbox .rt{font:500 clamp(18px,2.8vw,28px)/1 "Helvetica Neue",Arial,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#fff;-webkit-text-stroke:.3px currentColor}
@@ -384,7 +384,7 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 /* your answer in a small round tag riding under the football, coloured by rarity */
 .btag{position:absolute;z-index:2;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:rgba(8,8,20,.82);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 clamp(11px,1.3vw,14px)/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .btag[hidden]{display:none}
-.btag.k-air{color:#b9b3d6}.btag.k-ft{color:#ffd23f}.btag.k-layup{color:#46b3ff}.btag.k-three{color:#3dff8b}.btag.k-elite{color:#ff3a2a;border-color:rgba(255,58,42,.5)}
+.btag.k-air{color:#b9b3d6}.btag.k-ft{color:#efe3a6;text-shadow:none}.btag.k-layup{color:#46b3ff}.btag.k-three{color:#3dff8b}.btag.k-elite{color:#ff3a2a;border-color:rgba(255,58,42,.5)}
 .btag.k-world{background:linear-gradient(90deg,#ffd23f,#ffffff,#ffd23f) padding-box,rgba(8,8,20,.82);color:#3a2400;border-color:#ffe98a}
 .btag.k-one{background-image:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffd23f,#3dff8b,#29e7ff,#7a5cff,#ff2e88);color:#fff;text-shadow:1px 1px 0 #000;border-color:#fff}
 .rbox::before{content:"";position:absolute;inset:-40px -80px;z-index:-1;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
@@ -430,7 +430,7 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .btag{transform:translate(-50%,-100%);padding:7px 12px;border-radius:7px;background:rgba(14,18,34,.88);border:1px solid rgba(255,255,255,.12);
   font:700 clamp(12px,1.4vw,15px)/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 4px 16px rgba(0,0,0,.55);text-shadow:0 0 8px currentColor}
 .btag::after{content:"\25BC";margin-left:8px;font-size:.7em;vertical-align:middle;opacity:.9}
-.btag.k-air{color:#b9b3d6;text-shadow:none}.btag.k-ft{color:#ffd23f}.btag.k-layup{color:#8fd8ff}.btag.k-three{color:#3dff8b}.btag.k-elite{color:#ff4a3a;border-color:rgba(255,58,42,.35)}
+.btag.k-air{color:#b9b3d6;text-shadow:none}.btag.k-ft{color:#efe3a6;text-shadow:none}.btag.k-layup{color:#8fd8ff}.btag.k-three{color:#3dff8b}.btag.k-elite{color:#ff4a3a;border-color:rgba(255,58,42,.35)}
 .btag.k-world{background:rgba(14,18,34,.88);color:#ffd23f;border-color:rgba(255,210,63,.45);text-shadow:0 0 10px rgba(255,210,63,.8)}
 .btag.k-one{background:rgba(14,18,34,.88);border-color:rgba(255,255,255,.5);color:#fff;text-shadow:none}
 .btag.k-one{background-image:none}
