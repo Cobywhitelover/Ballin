@@ -382,9 +382,24 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .sugg:hover,.sugg:focus{background:#29e7ff;color:#000}
 .sugg[hidden]{display:none}
 /* your answer in a small round tag riding under the football, coloured by rarity */
-.btag{position:absolute;z-index:2;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:rgba(8,8,20,.82);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 clamp(11px,1.3vw,14px)/1.1 "Helvetica Neue",Arial,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.btag{position:absolute;z-index:2;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:rgba(8,8,20,.82);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 clamp(11px,1.3vw,14px)/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .btag[hidden]{display:none}
 .btag.k-air{color:#b9b3d6}.btag.k-ft{color:#ffd23f}.btag.k-layup{color:#46b3ff}.btag.k-three{color:#3dff8b}.btag.k-elite{color:#ff3a2a;border-color:rgba(255,58,42,.5)}
 .btag.k-world{background:linear-gradient(90deg,#ffd23f,#ffffff,#ffd23f) padding-box,rgba(8,8,20,.82);color:#3a2400;border-color:#ffe98a}
 .btag.k-one{background-image:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffd23f,#3dff8b,#29e7ff,#7a5cff,#ff2e88);color:#fff;text-shadow:1px 1px 0 #000;border-color:#fff}
 .rbox::before{content:"";position:absolute;inset:-40px -80px;z-index:-1;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
+
+/* climb: cleaner, more readable question card + answer box (our own look: deep navy glass, soft corners, mono type, Ballin yellow/cyan accents) */
+.climbing .qbox{background:rgba(9,14,32,.86);border:1px solid rgba(160,200,255,.22);border-radius:12px;text-align:left;padding:clamp(16px,2.6vw,26px) clamp(18px,3vw,30px);box-shadow:0 12px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(3px)}
+.climbing .cat{font:600 11px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.22em;color:var(--yel)}
+.climbing .qq{font:700 clamp(18px,2.9vw,30px)/1.35 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.01em;margin:10px 0 12px;text-wrap:pretty}
+.climbing .qhint{font:12px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#9fb2d0;letter-spacing:.04em}
+.climbing .qbox .misses{justify-content:flex-start}
+.climbing .gbar input{height:54px;border-radius:10px;border:2px solid rgba(41,231,255,.55);background:rgba(9,14,32,.9);color:#fff;font:500 clamp(16px,1.8vw,20px)/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:0 18px;box-shadow:0 0 0 3px rgba(41,231,255,.08),0 0 18px rgba(41,231,255,.18);caret-color:var(--yel)}
+.climbing .gbar input::placeholder{color:#7f8fb0}
+.climbing .gbar input:focus{border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,210,63,.12),0 0 20px rgba(255,210,63,.25)}
+.climbing .gbar .pass,.climbing .gbar .snap{height:54px;border-radius:10px;font:700 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase}
+.climbing .gbar .pass{border:1px solid rgba(160,200,255,.3);background:rgba(9,14,32,.9)}
+.climbing .gbar .snap{box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.climbing .sugg{border-radius:10px;font:500 15px/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;border-width:1px}
+@media (max-width:600px){.climbing .qq{font-size:16px}.climbing .gbar input{height:48px;font-size:16px}.climbing .gbar .pass,.climbing .gbar .snap{height:48px;font-size:10px;letter-spacing:.08em}}
