@@ -263,11 +263,11 @@ function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yard
 
 /* ONE OF A KIND: fade to black, a rocket climbs and bursts cartoon-style, fireworks across the screen,
    ONE OF A KIND flashing gold and white with the TOUCHDOWN graphic under it */
-function oneOfAKind(host){
+function oneOfAKind(host, sub = null){
   return new Promise(resolve => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ov = document.createElement('div'); ov.className = 'ooak';
-    ov.innerHTML = `<canvas></canvas><div class="ooak-t"><b class="o1">${SOC ? 'PUSKAS GOAL' : 'ONE OF A KIND'}</b><b class="o2">${SOC ? 'SENSATIONAL' : 'TOUCHDOWN'}</b></div>`;
+    ov.innerHTML = `<canvas></canvas><div class="ooak-t"><b class="o1">${SOC ? 'PUSKAS GOAL' : 'ONE OF A KIND'}</b><b class="o2">${sub || (SOC ? 'SENSATIONAL' : 'TOUCHDOWN')}</b></div>`;
     host.appendChild(ov);
     const cv = ov.querySelector('canvas'), S = 3, W = Math.ceil(host.clientWidth / S), H = Math.ceil(host.clientHeight / S);
     cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -386,17 +386,7 @@ function driveScreen(title, qs, base, onDone, opts = {}){
     }, undefined, hints);
   };
   const finishDrive = () => { document.body.classList.remove('turf'); onDone(d, qs); window.scrollTo(0, 0); };
-  if (SOC) return step(0);
-  // football: a short title card, then cut to the field
-  const intro = document.createElement('div'); intro.className = 'drive-intro';
-  intro.innerHTML = '<b>LAST DRIVE<br>OF THE GAME</b><span></span><small>tap to skip</small>';
-  arena.appendChild(intro);
-  const line = 'Do you have the knowledge to score?', sub = intro.querySelector('span');
-  let started = false, n = 0;
-  const go = () => { if (started) return; started = true; intro.classList.add('cut'); later(() => intro.remove(), 360); step(0); };
-  const type = () => { if (started) return; sub.textContent = line.slice(0, ++n); if (n < line.length) later(type, 38); else later(go, 1300); };
-  later(type, 900);
-  intro.addEventListener('click', go);
+  step(0);
 }
 function driveSummary(title, d){
   const yards = d.ball - d.trail[0];
@@ -410,14 +400,14 @@ function driveSummary(title, d){
 }
 // answer index (unlimited only): your answer next to the rarest possible answer for every question
 function answerIndex(d){
-  return `<div class="aidx"><h3>Answer index</h3><p class="hint">Your answer vs. the best possible answer for each play.</p>
+  return `<div class="aidx"><h3>Answer index</h3><p class="hint">Your answer vs. the best possible answer for each question.</p>
     <ol>${d.plays.map(p => { const q = byId[p.id]; if (!q) return '';
-      const list = scored(q), best = list[list.length - 1], mi = p.hit ? list.findIndex(a => a.name === p.hit) : -1, mine = list[mi], t = tierOf(q, p.hit), got = mine && mine.name === best.name;
+      const list = scored(q), best = list[list.length - 1], mi = p.hit ? list.findIndex(a => a.name === p.hit) : -1, mine = list[mi], t = ltierOf(q, p.hit), got = mine && mine.name === best.name;
       return `<li><div class="aq">${esc(q.prompt)}</div>
-        <div class="ar"><span class="al">You</span><span class="an">${mine ? `${esc(mine.name)} <small>#${mi + 1} of ${list.length}</small>` : '<i>No answer</i>'}</span>${chip(t)}<b class="ap">${placePts(q, p.hit)}</b></div>
-        <div class="ar best${got ? ' got' : ''}"><span class="al">Best</span><span class="an">${esc(best.name)}${got ? ' ✓' : ''} <small>#${list.length} of ${list.length}</small></span>${chip(TIERS.one)}<b class="ap">1000</b></div></li>`; }).join('')}</ol></div>`;
+        <div class="ar"><span class="al">You</span><span class="an">${mine ? `${esc(mine.name)} <small>#${mi + 1} of ${list.length}</small>` : '<i>No answer</i>'}</span>${chip(t)}<b class="ap">${ansPts(q, p.hit)}</b></div>
+        <div class="ar best${got ? ' got' : ''}"><span class="al">Best</span><span class="an">${esc(best.name)}${got ? ' ✓' : ''} <small>#${list.length} of ${list.length}</small></span>${chip(LTIERS.one)}<b class="ap">100</b></div></li>`; }).join('')}</ol></div>`;
 }
-const shareText = (n, d) => `Ballin #${n} 🏈 ${resultLine(d)} · ${drivePts(d)} pts · ${d.ball - START} yds\n${d.plays.map(p => tierOf(byId[p.id], p.hit).sq).join('')}`;
+const shareText = (n, r) => ladderShare(`Ballin #${n} 🏆`, r);
 function copyBtn(text, label = 'Copy result'){
   return { html: `<button class="btn ghost" id="cp">${label}</button>`, bind(){ const b = document.getElementById('cp'); b.onclick = async () => {
     if (navigator.share && matchMedia('(pointer:coarse)').matches){ try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -426,23 +416,23 @@ function copyBtn(text, label = 'Copy result'){
 
 /* ---------- DAILY ---------- */
 function daily(){
-  const n = dayNum(), key = 'drive:' + n, title = `Ballin #${n + 1} · ${dateLabel(n)}`;
-  const show = (d, practice) => {
+  const n = dayNum(), key = 'ladder:' + n, title = `Ballin #${n + 1} · ${dateLabel(n)}`;
+  const show = (r, practice) => {
     hud(null);
     const off = store.get(key);
-    const cp = copyBtn(shareText(n + 1, off || d), 'Share result');
-    app.innerHTML = `<section class="band"><div class="col">${driveSummary(practice ? title + ' · Replay' : title, d)}
-      ${practice && off ? `<p class="hint">Replay drive: your official result today stays <b>${resultLine(off)} · ${drivePts(off)} pts</b>.</p>` : ''}
-      <p class="next">Next daily drive in <b id="cd">${countdown()}</b></p>
+    const cp = copyBtn(shareText(n + 1, off || r), 'Share result');
+    app.innerHTML = `<section class="band"><div class="col">${ladderSummary(practice ? title + ' · Replay' : title, r)}
+      ${practice && off ? `<p class="hint">Replay: your official result today stays <b>${ladderOf(off.pts)[1]} · ${off.pts} pts</b>.</p>` : ''}
+      <p class="next">Next daily in <b id="cd">${countdown()}</b></p>
       <div class="actions three"><button class="btn" id="again">Play again</button><button class="btn ghost" data-go="home">Locker room</button>${cp.html}</div></div></section>`;
     cp.bind(); startClock();
-    document.getElementById('again').onclick = () => driveScreen(title + ' · Replay', dayQuestions(n), 0, r => show(r, true));
+    document.getElementById('again').onclick = () => ladderScreen(title + ' · Replay', dayQuestions(n), 0, r2 => show(r2, true));
   };
   const saved = store.get(key);
   if (saved) return show(saved);
-  driveScreen(title, dayQuestions(n), 0, d => { store.set(key, d); bumpStats(d); show(d); });
+  ladderScreen(title, dayQuestions(n), 0, r => { store.set(key, r); bumpStats(r); show(r); });
 }
-function bumpStats(d){ const s = store.get('stats', { played: 0, tds: 0 }); s.played++; s.best = Math.max(s.best || 0, drivePts(d)); if (d.over === 'td'){ s.tds = (s.tds || 0) + 1; s.fast = Math.min(s.fast || 99, d.plays.length); } store.set('stats', s); }
+function bumpStats(r){ const s = store.get('stats', { played: 0 }); s.played++; s.best = Math.max(s.best || 0, r.pts); store.set('stats', s); }
 let clock = null;
 function startClock(){ clearInterval(clock); clock = setInterval(() => { const el = document.getElementById('cd'); if (!el) return clearInterval(clock); el.textContent = countdown(); if (countdown() === '00:00:00') setTimeout(() => route('daily'), 1500); }, 1000); }
 function archive(){
@@ -451,26 +441,26 @@ function archive(){
 }
 
 /* ---------- UNLIMITED: drive after drive, new questions every drive ---------- */
-const inf = { lastTopics: new Set(), drives: 0, total: 0, tds: 0 };
+const inf = { lastTopics: new Set(), games: 0, total: 0 };
 function unlimited(fresh = true){
-  if (fresh){ inf.drives = 0; inf.total = 0; inf.tds = 0; inf.fast = 0; inf.bestPts = 0; }
-  const qs = unlimitedQs(); inf.drives++;
-  const title = `Unlimited · Drive ${inf.drives}`;
-  driveScreen(title, qs, inf.total, d => {
-    inf.total += drivePts(d); inf.bestPts = Math.max(inf.bestPts || 0, drivePts(d));
-    if (d.over === 'td'){ inf.tds++; inf.fast = Math.min(inf.fast || 99, d.plays.length); }
-    const best = d.over === 'td' ? Math.min(store.get('infFast', 99), d.plays.length) : store.get('infFast', 99); store.set('infFast', best);
-    app.innerHTML = `<section class="band"><div class="col">${driveSummary(title, d)}
-      <div class="stats"><span>Run points <b>${inf.total}</b></span><span>Best drive <b>${inf.bestPts} pts</b></span><span>Drives <b>${inf.drives}</b></span><span>Touchdowns <b>${inf.tds}</b></span><span>Fastest TD this run <b>${inf.fast ? plays(inf.fast) : '—'}</b></span><span>Fastest TD ever <b>${best < 99 ? plays(best) : '—'}</b></span></div>
-      ${answerIndex(d)}
-      <div class="actions"><button class="btn" id="nr">Next drive</button><button class="btn ghost" data-go="home">End run</button></div></div></section>`;
+  if (fresh){ inf.games = 0; inf.total = 0; inf.best = 0; }
+  const qs = unlimitedQs(); inf.games++;
+  const title = `Unlimited · Game ${inf.games}`;
+  ladderScreen(title, qs, inf.total, r => {
+    inf.total += r.pts; inf.best = Math.max(inf.best || 0, r.pts);
+    const ever = Math.max(store.get('infBest', 0), r.pts); store.set('infBest', ever);
+    hud(inf.total);
+    app.innerHTML = `<section class="band"><div class="col">${ladderSummary(title, r)}
+      <div class="stats"><span>Run points <b>${inf.total}</b></span><span>Best game <b>${inf.best} pts</b></span><span>Games <b>${inf.games}</b></span><span>Best game ever <b>${ever} pts</b></span></div>
+      ${answerIndex(r)}
+      <div class="actions"><button class="btn" id="nr">Next game</button><button class="btn ghost" data-go="home">End run</button></div></div></section>`;
     document.getElementById('nr').onclick = () => { route.clean(); unlimited(false); };
   });
 }
 
 // pick all sports or one sport, then play forever
 function unlimitedPick(){
-  const tiles = [['all', '🏟️', 'All sports', 'Every sport mixed']].concat(Object.entries(SPORTS).map(([k, s]) => [k, s.icon, s.name, k === 'basketball' ? 'Endless climbs' : 'Endless drives']));
+  const tiles = [['all', '🏟️', 'All sports', 'Every sport mixed']].concat(Object.entries(SPORTS).map(([k, s]) => [k, s.icon, s.name, k === 'soccer' ? 'Endless attacks' : 'Endless climbs']));
   app.innerHTML = `<section class="band"><div class="wrap"><h2 class="q" style="text-align:center">Unlimited</h2>
     <p class="hint" style="text-align:center">Pick your sport. Every game brings new questions, and your run keeps going until you stop.</p>
     <div class="unl-grid">${tiles.map(([k, i, n, d]) => `<button class="soc-s unl" data-go="unlimited-${k}"><span aria-hidden="true">${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
@@ -484,10 +474,15 @@ function unlimitedSport(k, fresh = true){
   const title = `Unlimited ${sp.name} · Game ${infS.games}`, qs = sportQs(k);
   const next = `<button class="btn" id="nr">Next game</button><button class="btn ghost" data-go="home">End run</button>`;
   const bind = () => { document.getElementById('nr').onclick = () => { route.clean(); unlimitedSport(k, false); window.scrollTo(0, 0); }; };
-  const stats = () => `<div class="stats"><span>Run total <b>${infS.total}</b></span><span>Games <b>${infS.games}</b></span><span>Best game <b>${infS.best}</b></span>${k === 'basketball' ? '' : `<span>Touchdowns <b>${infS.tds}</b></span>`}</div>`;
+  const stats = () => `<div class="stats"><span>Run total <b>${infS.total}</b></span><span>Games <b>${infS.games}</b></span><span>Best game <b>${infS.best}</b></span>${k === 'soccer' ? `<span>Goals <b>${infS.tds}</b></span>` : ''}</div>`;
   if (k === 'basketball') return climbScreen(title, qs, res => {
     infS.total += res.pts; infS.best = Math.max(infS.best, res.pts);
     hoopsSummary(title, res, stats(), next); hud(infS.total); bind();
+  });
+  if (k !== 'soccer') return ladderScreen(title, qs, infS.total, r => {
+    infS.total += r.pts; infS.best = Math.max(infS.best, r.pts); hud(infS.total);
+    app.innerHTML = `<section class="band"><div class="col">${ladderSummary(title, r)}${stats()}<div class="actions three">${next}</div></div></section>`;
+    bind();
   });
   driveScreen(title, qs, infS.total, d => {
     infS.total += drivePts(d); infS.best = Math.max(infS.best, drivePts(d)); if (d.over === 'td') infS.tds++;
@@ -668,6 +663,13 @@ function yourSport(){
 function sportMode(k){
   const sp = SPORTS[k], soc = k === 'soccer', title = soc ? "You're the Manager" : `${sp.name} · Your sport`, qs = freshSportQs(k);
   if (k === 'basketball') return climbScreen(title, qs, res => hoopsSummary(title, res));
+  if (!soc) return ladderScreen(title, qs, 0, r => {
+    hud(r.pts);
+    const cp = copyBtn(ladderShare(`Ballin ${sp.icon} ${sp.name}`, r), 'Share result');
+    app.innerHTML = `<section class="band"><div class="col">${ladderSummary(title, r)}
+      <div class="actions three"><button class="btn" data-go="sport-${k}">Play again</button><button class="btn ghost" data-go="yoursport">Pick a sport</button>${cp.html}</div></div></section>`;
+    cp.bind();
+  });
   driveScreen(title, qs, 0, d => {
     hud(drivePts(d));
     const icon = soc ? '⚽' : sp.icon, res = RESULT[d.over];
@@ -835,21 +837,118 @@ function hoopsSummary(title, res, extra = '', actions = null){
   cp.bind();
 }
 
+/* ---------- THE LADDER: every mode but soccer and basketball. Points from 0 up; a soccer ball climbs five worlds ---------- */
+const LTIERS = {
+  air:   { key: 'air', name: 'Airball', cls: 't-air', sq: '⬛', snd: 'air' },
+  ft:    { key: 'ft', name: 'Free Throw', cls: 't-com', sq: '⬜', snd: 'common' },
+  layup: { key: 'layup', name: 'Layup', cls: 't-cold', sq: '🟦', snd: 'cold' },
+  three: { key: 'three', name: '3 Pointer', cls: 't-know', sq: '🟩', snd: 'knower' },
+  elite: { key: 'elite', name: 'Elite Pull', cls: 't-elite', sq: '🟥', snd: 'student' },
+  world: { key: 'world', name: 'World Class', cls: 't-wc', sq: '🟨', snd: 'world' },
+  one:   { key: 'one', name: 'One Of A Kind', cls: 't-one', sq: '🎆', snd: 'one' }
+};
+// points for one answer, 0-100: place r of N scores 110 x r / N, capped at 100; the single rarest answer scores 100
+function ansPts(q, hitName){
+  if (!q || !hitName) return 0;
+  const list = scored(q), i = list.findIndex(a => a.name === hitName);
+  if (i < 0) return 0;
+  return i === list.length - 1 ? 100 : Math.min(100, Math.max(1, Math.round(110 * (i + 1) / list.length)));
+}
+// tiers by points (Max's bands): 0-15 Airball, 16-35 Free Throw, 36-55 Layup, 56-61 3 Pointer, 62-86 Elite Pull, 87-100 World Class
+function ltierOf(q, hitName){
+  if (!hitName) return LTIERS.air;
+  const list = q ? scored(q) : [], i = list.findIndex(a => a.name === hitName);
+  if (i >= 0 && i === list.length - 1) return LTIERS.one;
+  const p = ansPts(q, hitName);
+  return p <= 15 ? LTIERS.air : p <= 35 ? LTIERS.ft : p <= 55 ? LTIERS.layup : p <= 61 ? LTIERS.three : p <= 86 ? LTIERS.elite : LTIERS.world;
+}
+const LADDER = [
+  [0, 'THE WATCH PARTY', 'on the couch with the crew. the climb starts here.'],
+  [151, 'THE ROSE BOWL', 'a sunset crowd in the bowl. now we are talking.'],
+  [251, 'THE CHAMPIONSHIP PARADE', 'confetti, trophies, the whole city out for you.'],
+  [351, 'THE GALAXY OF GREATS', 'floating among the legends.'],
+  [450, 'A CLASS OF ITS OWN', 'you could teach this stuff.']
+];
+const ladderOf = p => LADDER.filter(l => p >= l[0]).pop();
+const ladderPts = r => r.plays.reduce((s, p) => s + (p.pts || 0), 0);
+function ladderScreen(title, qs, base, onDone){
+  let pts = 0; const plays = [], tiers = [];
+  app.innerHTML = `<section class="arena ladder" id="arena">
+    <canvas id="field" class="bgfield" aria-label="A soccer ball climbing through five levels as your points add up"></canvas>
+    <div class="wc-flash" id="wcf" aria-hidden="true"></div><div class="call" id="call" aria-live="polite"></div>
+    <div class="ghud">
+      <div class="gl"><div class="gbox"><small>LEVEL</small><b id="spot"></b><span id="dd"></span></div></div>
+      <div class="gc"><div class="pips" id="pips"></div><small id="pl"></small><span class="gt">${esc(title)}</span></div>
+      <div class="gr"><div class="gbox pts"><small>POINTS</small><b id="gp">0</b></div><button class="qbtn" data-go="home">QUIT</button></div>
+    </div>
+    <div class="stage"><div class="qbox" id="qb"></div><div class="toast" id="toast" aria-live="polite"></div></div>
+    <form class="gbar" id="bar"></form>
+  </section>`;
+  document.body.classList.add('turf');
+  if (window.BallinAudio){ BallinAudio.music(false); BallinAudio.crowd(true); current.cleanup.push(() => BallinAudio.crowd(false)); }
+  const scene = window.BallinWorld.make(document.getElementById('field'), document.getElementById('wcf'));
+  current.cleanup.push(() => scene.stop()); scene.set(0);
+  const $ = id => document.getElementById(id), hints = { left: 1 };
+  const arena = $('arena'), qb = $('qb'), bar = $('bar'), call = $('call'), toast = $('toast');
+  const refresh = () => {
+    const lv = ladderOf(pts);
+    $('spot').textContent = lv[1].replace(/^THE /, ''); $('dd').textContent = `level ${LADDER.indexOf(lv) + 1} of ${LADDER.length}`;
+    $('pl').textContent = `QUESTION ${Math.min(plays.length + 1, qs.length)} OF ${qs.length}`;
+    $('pips').innerHTML = qs.map((_, i) => `<i class="${tiers[i] ? tiers[i].cls : i === plays.length ? 'now' : ''}"></i>`).join('');
+    const gp = $('gp'); if (gp.textContent !== String(pts)){ gp.textContent = pts; gp.parentNode.classList.remove('bump'); void gp.offsetWidth; gp.parentNode.classList.add('bump'); }
+    hud(base + pts);
+  };
+  refresh();
+  const step = i => {
+    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); return onDone({ pts, plays }); }
+    const q = qs[i];
+    arena.classList.remove('playing'); toast.innerHTML = '';
+    let last = null;
+    if (i === qs.length - 1){ last = document.createElement('div'); last.className = 'this-is-it'; last.innerHTML = '<b>THIS IS IT</b><span>FINAL QUESTION</span>'; arena.appendChild(last); }
+    askDrive(qb, bar, q, (text, hit) => {
+      if (last){ last.remove(); last = null; }
+      const name = hit && hit.name, t = ltierOf(q, name), gain = ansPts(q, name), from = pts, lvBefore = ladderOf(pts);
+      pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain }); tiers.push(t);
+      arena.classList.add('playing');
+      toast.innerHTML = `<div class="outcome ${t.cls}">${chip(t)}<b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span></div>`;
+      call.className = 'call'; call.textContent = '';
+      SND(t.snd);
+      (t === LTIERS.one ? oneOfAKind(arena, '+100 PTS') : Promise.resolve()).then(() => scene.play(from, pts, t.key, () => {
+        const lv = ladderOf(pts);
+        if (lv !== lvBefore){ call.textContent = 'LEVEL UP!'; call.className = 'call on big'; SND('first'); }
+        else if (t === LTIERS.air){ call.textContent = 'AIRBALL'; call.className = 'call on bad'; }
+        refresh();
+        later(() => step(i + 1), lv !== lvBefore ? 1800 : t === LTIERS.air ? 1300 : 900);
+      }));
+    }, '▲ rarer answers climb higher ▲', hints);
+  };
+  step(0);
+}
+function ladderSummary(title, res, extra = '', actions = ''){
+  const lv = ladderOf(res.pts);
+  return `<div class="meta"><b>${esc(title)}</b></div>
+    <h2 class="q result-h td">${lv[1]}</h2><p class="hint" style="text-align:center">${lv[2]}</p>
+    <div class="score"><b>${res.pts}</b><span>POINTS</span></div>
+    <ul class="list">${res.plays.map(p => { const q = byId[p.id]; return `<li><span>${esc(q ? q.prompt : p.id)}<br><small>${p.hit ? esc(p.hit) : 'No answer'}</small></span>
+      <span class="r">${chip(ltierOf(q, p.hit))}<b>+${p.pts}</b></span></li>`; }).join('')}</ul>${extra}${actions}`;
+}
+const ladderShare = (head, res) => `${head} · ${ladderOf(res.pts)[1]} · ${res.pts} pts\n${res.plays.map(p => ltierOf(byId[p.id], p.hit).sq).join('')}`;
+
 /* ---------- HOME ---------- */
 const DAILY_ONLY = true;   // other modes switched off for now; set to false to bring them back
 function home(){
-  const n = dayNum(), done = store.get('drive:' + n), st = store.get('stats', { played: 0, tds: 0 });
+  const n = dayNum(), done = store.get('ladder:' + n), st = store.get('stats', { played: 0 });
   const cards = [
-    ['daily', 'Daily drive', `Seven new sports questions, one drive down the field. Today is Ballin #${n + 1}.`, 'Free', done ? 'See result' : 'Play today'],
-    ['unlimited', 'Unlimited', DAILY_ONLY ? 'Drive after drive with brand-new questions every time. Your run keeps going until you stop.' : 'Endless games with new questions every time: all sports mixed, or pick basketball, baseball, football, hockey or soccer.', PRICES.unlimited, 'Start'],
+    ['daily', 'Daily climb', `Seven new sports questions. Rack up points and climb all five levels. Today is Ballin #${n + 1}.`, 'Free', done ? 'See result' : 'Play today'],
+    ['unlimited', 'Unlimited', DAILY_ONLY ? 'Game after game with brand-new questions every time. Your run keeps going until you stop.' : 'Endless games with new questions every time: all sports mixed, or pick basketball, baseball, football, hockey or soccer.', PRICES.unlimited, 'Start'],
     ['yoursport', 'Your sport', `Pick basketball, baseball, football, hockey or soccer (You're the Manager). ${PRICES.sport} a sport or ${PRICES.allSports} for all five.`, `${PRICES.sport} / ${PRICES.allSports}`, 'Pick a sport'],
     ['knockout', 'Knockout', 'You versus five CPUs. The lowest score each round goes home.', 'COMING SOON!', '', true]
   ].slice(0, DAILY_ONLY ? 3 : 4);
   const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
-    <p>Every answer is a play. Name the obvious and you'll barely move the chains; dig deep for rare answers and score in as few plays as you can. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
-    <div class="ladder">${[['common', '0–2'], ['cold', '3–5'], ['knower', '8–11'], ['student', '12–18'], ['world', '35']].map(([k, y]) => `<span>${chip(TIERS[k])}<small>${y} yds</small></span>`).join('')}</div></div></section>
+    <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the couch; dig deep for rare answers and climb from the watch party all the way to A Class of Its Own. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
+    <div class="ladder">${[['air', '0–15'], ['ft', '16–35'], ['layup', '36–55'], ['three', '56–61'], ['elite', '62–86'], ['world', '87–100']].map(([k, y]) => `<span>${chip(LTIERS[k])}<small>${y} pts</small></span>`).join('')}</div></div></section>
     <section class="band"><div class="wrap">
       ${DAILY_ONLY ? '' : `<div class="soc top"><h2>SPORT OF CHOICE</h2><p>Seven questions from just one sport. Basketball climbs the arena.</p>
         <div class="soc-row">${Object.entries(SPORTS).map(([k, s]) => `<button class="soc-s" data-go="sport-${k}"><span aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.mode}</small><i class="soc-price">${PRICES.sport}</i></button>`).join('')}</div></div>`}
@@ -857,7 +956,7 @@ function home(){
       ${c[0] === 'yoursport' ? `<div class="ys-icons">${Object.entries(SPORTS).map(([k, s]) => `<button class="ys-i" data-go="sport-${k}" title="${esc(s.name)}" aria-label="${esc(s.name)}">${s.icon}</button>`).join('')}</div>` : ''}
       <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}${note}</div>
 
-      <div class="hs"><span>Drives played <b>${st.played}</b></span><span>Touchdowns <b>${st.tds || 0}</b></span><span>Fastest TD <b>${st.fast ? plays(st.fast) : '—'}</b></span><span>Best drive <b>${st.best ? st.best + ' pts' : '—'}</b></span></div></div></section>`;
+      <div class="hs"><span>Games played <b>${st.played}</b></span><span>Best score <b>${st.best ? st.best + ' pts' : '—'}</b></span><span>Top level <b>${st.best ? ladderOf(st.best)[1].replace(/^THE /, '') : '—'}</b></span></div></div></section>`;
   startClock();
 }
 
