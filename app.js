@@ -103,7 +103,7 @@ const yd = n => (n > 0 ? '+' : '') + n + (SOC ? ' M' : ' YDS');
 const spot = y => SOC ? (y >= 100 ? 'in the net' : y <= 0 ? 'own goal' : `${100 - y}m out`) : y >= 100 ? 'the end zone' : y <= 0 ? 'your end zone' : y === 50 ? 'the 50' : y < 50 ? `OWN ${y}` : `OPP ${100 - y}`;
 
 /* ---------- the drive ---------- */
-const SOC_START = 30;   // You're the Manager kicks off deep in your own half
+const SOC_START = 40;   // You're the Manager kicks off 60m out
 function newDrive(start = START){ return { ball: start, down: 1, ltg: start + 10, plays: [], firstDowns: 0, over: null, trail: [start] }; }
 function runPlay(d, yds, moveChains){   // moveChains: Big Play / World Class always earn a first down
   const from = d.ball; let to = Math.max(0, Math.min(100, from + yds)), ev = null;
@@ -117,6 +117,9 @@ function runPlay(d, yds, moveChains){   // moveChains: Big Play / World Class al
 }
 const downText = d => SOC ? `attack ${d.down} of 4` : `${ordinal(d.down)} & ${d.ltg >= 100 ? 'Goal' : d.ltg - d.ball}`;
 const RESULT_FB = { td: 'TOUCHDOWN', fg: 'FG', punt: 'PUNT', turnover: 'TURNOVER', safety: 'SAFETY' };
+// You're the Manager win screen: a random terrace / football-meme line instead of plain GOAL
+const WIN_SOC = ['THAT TASTES LIKE PROMOTION!', 'ONE WORD: PURE CLASS.', 'WHAT A HIT, SON! WHAT A HIT!', 'SIUUU!', 'TOP BINS!', 'ABSOLUTE SCENES!', 'LIMBS!',
+  'GET IN THERE!', 'THE BOYS ARE ON THE BUS!', 'BOTTLED IT? NOT TODAY.', 'NOBODY SAW THAT COMING!', 'PUT IT ON THE TELLY!', 'BACK OF THE NET!', 'GIVE THAT MAN A CONTRACT!', 'TEXTBOOK. ABSOLUTELY TEXTBOOK.'];
 const RESULT_SOC = { td: 'GOAL', fg: 'NO GOAL', punt: 'NO GOAL', turnover: 'NO GOAL', safety: 'NO GOAL' };
 const RESULT = new Proxy({}, { get: (_, k) => (SOC ? RESULT_SOC : RESULT_FB)[k] });
 const tdIn = d => d.over === 'td' ? d.plays.length : null;          // the score: how many plays it took to reach the end zone
@@ -264,7 +267,7 @@ function oneOfAKind(host){
   return new Promise(resolve => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ov = document.createElement('div'); ov.className = 'ooak';
-    ov.innerHTML = `<canvas></canvas><div class="ooak-t"><b class="o1">${SOC ? 'PUSKAS GOAL' : 'ONE OF A KIND'}</b><b class="o2">${SOC ? 'GOAL' : 'TOUCHDOWN'}</b></div>`;
+    ov.innerHTML = `<canvas></canvas><div class="ooak-t"><b class="o1">${SOC ? 'PUSKAS GOAL' : 'ONE OF A KIND'}</b><b class="o2">${SOC ? 'SENSATIONAL' : 'TOUCHDOWN'}</b></div>`;
     host.appendChild(ov);
     const cv = ov.querySelector('canvas'), S = 3, W = Math.ceil(host.clientWidth / S), H = Math.ceil(host.clientHeight / S);
     cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -383,7 +386,7 @@ function driveScreen(title, qs, base, onDone, opts = {}){
 function driveSummary(title, d){
   const yards = d.ball - d.trail[0];
   return `<div class="meta"><b>${esc(title)}</b></div>
-    <h2 class="q result-h ${d.over}">${RESULT[d.over]}</h2>
+    <h2 class="q result-h ${d.over}">${SOC && d.over === 'td' ? WIN_SOC[Math.floor(Math.random() * WIN_SOC.length)] : RESULT[d.over]}</h2>
     <div class="score two"><div>${d.over === 'td' ? `<b>${d.plays.length}</b><span>PLAY${d.plays.length === 1 ? '' : 'S'} TO SCORE</span>` : `<b>—</b><span>${SOC ? 'NO GOAL' : 'NO TOUCHDOWN'}</span>`}</div>
       <div><b>${drivePts(d)}</b><span>POINTS</span></div></div>
     <div class="stats"><span><b>${yards}</b> ${SOC ? 'metres' : 'yards'}</span><span><b>${d.plays.length}</b> plays</span><span><b>${d.firstDowns}</b> ${SOC ? 'attacks' : 'first downs'}</span><span>Ended at <b>${spot(d.ball)}</b></span></div>
@@ -621,17 +624,17 @@ function freshSportQs(k){
   if (pool.length < PLAYS){ seen = new Set(); used.clear(); pool = all.slice(); }   // every question in this sport has been asked: start over
   // soccer: stick mostly to countries from recent World Cups and the big football nations;
   // squads of lesser-known countries and goal scorers from old World Cups only turn up now and then (or once the rest are used up)
-  if (k === 'soccer'){ const R0 = Math.random, main = pool.filter(q => !socObscure(q) && (q.kind !== 'nation' || R0() < .1)), rare = pool.filter(q => socObscure(q) && R0() < (q.kind === 'nation' ? .01 : .05));
+  if (k === 'soccer'){ const R0 = Math.random, wc = q => /World Cup/.test(q.prompt), main = pool.filter(q => !socObscure(q) && (q.kind !== 'nation' || R0() < .05) && (!wc(q) || R0() < .25)), rare = pool.filter(q => socObscure(q) && R0() < (q.kind === 'nation' ? .01 : .05));
     if (main.length >= PLAYS) pool = main.concat(rare); }
   // a mix: roster questions, award histories and the rest, no two on the same topic
   const R = Math.random;
-  // soccer leans on leagues, clubs, relegation and managers; at most one country-squad question, and only about 1 game in 10
+  // soccer leans on club football (leagues, clubs, derbies, managers, keepers, nicknames); World Cup scorer lists only now and then; at most one country-squad question, and only about 1 game in 10
   const groups = k === 'soccer'
-    ? [pool.filter(q => q.roster && q.kind !== 'nation'), pool.filter(q => q.gen), pool.filter(q => !q.roster && !q.gen), pool.filter(q => q.kind === 'nation')]
+    ? [pool.filter(q => q.roster && q.kind !== 'nation' && (q.kind !== 'goals' || R() < .08)), pool.filter(q => q.gen), pool.filter(q => !q.roster && !q.gen), pool.filter(q => q.kind === 'nation')]
     : [pool.filter(q => q.roster), pool.filter(q => q.gen), pool.filter(q => !q.roster && !q.gen)];
   const picked = [], tp = new Set();
   const takeFrom = g => { for (const q of shuffle(g, R)){ if (tp.has(topicOf(q))) continue; picked.push(q); tp.add(topicOf(q)); note(q); return true; } return false; };
-  const plan = k === 'soccer' ? [2, 2, 2, 0, 0, 1, R() < .1 ? 3 : 1] : [0, 0, 0, 1, 1, 2, 2];
+  const plan = k === 'soccer' ? [2, 2, 2, 0, 0, 1, R() < .05 ? 3 : 1] : [0, 0, 0, 1, 1, 2, 2];
   const backup = k === 'soccer' ? [groups[2], groups[0], groups[1], groups[3]] : groups;   // country squads last
   for (const gi of plan) if (!takeFrom(groups[gi])) backup.some(takeFrom);
   while (picked.length < PLAYS && backup.some(takeFrom));
@@ -654,12 +657,12 @@ function sportMode(k){
     hud(drivePts(d));
     const icon = soc ? '⚽' : sp.icon, res = RESULT[d.over];
     const cp = copyBtn(`Ballin ${icon} ${soc ? "You're the Manager" : sp.name} · ${res} · ${drivePts(d)} pts\n${d.plays.map(p => tierOf(byId[p.id], p.hit).sq).join('')}`, 'Share result');
-    // didn't score in soccer: the manager's getting sacked, and the band plays him out
+    // didn't score in soccer: the manager's getting sacked, and the away end sings "you're getting sacked in the morning"
     const sacked = soc && d.over !== 'td';
-    app.innerHTML = `<section class="band"><div class="col">${sacked ? '<div class="sacked" aria-label="Sacked"><b>SACKED</b><small>the band strikes up a farewell…</small></div>' : ''}${driveSummary(title, d)}
+    app.innerHTML = `<section class="band"><div class="col">${sacked ? '<div class="sacked" aria-label="Sacked"><b>SACKED</b><small>the away end has started singing…</small></div>' : ''}${driveSummary(title, d)}
       <div class="actions three"><button class="btn" data-go="sport-${k}">Play again</button><button class="btn ghost" data-go="yoursport">Pick a sport</button>${cp.html}</div></div></section>`;
     cp.bind();
-    if (sacked && window.BallinAudio){ const stop = BallinAudio.lossSong(); current.cleanup.push(stop); }
+    if (sacked && window.BallinAudio){ const stop = BallinAudio.sackChant(); current.cleanup.push(stop); }
   }, { soccer: soc });
 }
 
@@ -684,6 +687,80 @@ const LEVELS = [
   [560, 'HALL OF FAME', 'your banner hangs in the rafters.']
 ];
 const levelOf = p => LEVELS.filter(l => p >= l[0]).pop();
+// Half Courter (basketball): the screen goes black, a half-court heave hangs in the air as the buzzer sounds,
+// it drops through the net, fireworks go off and the celebration track kicks in
+let heaveStop = null;
+function halfCourter(host){
+  return new Promise(resolve => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, A = window.BallinAudio;
+    const ov = document.createElement('div'); ov.className = 'ooak hc';
+    ov.innerHTML = `<canvas></canvas><div class="hc-clock" aria-hidden="true">0:03.0</div><div class="ooak-t"><b class="o1">HALF COURTER</b><b class="o2">+500 PTS</b></div>`;
+    host.appendChild(ov);
+    const cv = ov.querySelector('canvas'), clock = ov.querySelector('.hc-clock'), S = 3, W = Math.ceil(host.clientWidth / S), H = Math.ceil(host.clientHeight / S);
+    cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const COLS = ['#ffd23f', '#ffffff', '#ff7a1f', '#ff2e88', '#29e7ff', '#7dff6b'];
+    const floor = Math.round(H * .86), rimX = Math.round(W * .82), rimY = Math.round(H * .42), x0 = Math.round(W * .1), y0 = floor - 18;
+    const peak = Math.round(H * .1), LAUNCH = 900, FLY = 2500, IN = LAUNCH + FLY, BUZZ = 2100, END = reduced ? 2600 : 8200;
+    const parts = [], t0 = performance.now(); let raf, buzzed = false, made = false, nextFw = 0, netK = 0;
+    const pop = (x, y, n, sp, cols, life = 1500) => { for (let k = 0; k < n; k++){ const a = Math.PI * 2 * k / n + Math.random() * .2, v = sp * (.6 + Math.random() * .5);
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: cols[k % cols.length], b: performance.now(), life: life * (.7 + Math.random() * .5) }); } };
+    // the ball's path: a high parabola from the half-court line to just above the rim, then straight down through the net
+    const path = k => { const x = x0 + (rimX - x0) * k, apex = peak, a = 4 * ((y0 + rimY) / 2 - apex);
+      return { x, y: y0 + (rimY - 3 - y0) * k - a * k * (1 - k) }; };
+    const ease = u => u < .7 ? u / .7 * .82 : .82 + (1 - Math.pow(1 - (u - .7) / .3, 2)) * .18;   // slows down as it nears the rim
+    const court = () => {
+      g.fillStyle = '#1a0f05'; g.fillRect(0, floor, W, H - floor);
+      g.fillStyle = '#3a220c'; for (let x = 0; x < W; x += 6) g.fillRect(x, floor, 1, H - floor);
+      g.fillStyle = '#ffffff'; g.fillRect(0, floor, W, 1); g.fillRect(x0 + 6, floor, 1, H - floor);   // half-court line
+      g.fillStyle = '#cfcfcf'; g.fillRect(rimX + 9, rimY - 22, 2, floor - rimY + 22);                  // stanchion
+      g.fillStyle = '#ffffff'; g.fillRect(rimX + 6, rimY - 24, 3, 28); g.fillStyle = '#ff2e88'; g.fillRect(rimX + 6, rimY - 12, 3, 8);   // backboard
+      const sway = netK > 0 ? Math.sin(netK * 20) * 2 * netK : 0;
+      g.fillStyle = '#eeeeee'; for (let k = 0; k < 7; k++){ g.fillRect(rimX - 6 + k * 2 + Math.round(sway * (k / 6)), rimY + 1 + (k % 2), 1, 9 - Math.abs(k - 3)); }   // net
+      g.fillStyle = '#ff7a1f'; g.fillRect(rimX - 7, rimY, 15, 2);                                                                          // rim
+    };
+    const ball = (x, y) => { x = Math.round(x); y = Math.round(y); g.fillStyle = '#ff8a2a'; g.fillRect(x - 2, y - 3, 5, 7); g.fillRect(x - 3, y - 2, 7, 5);
+      g.fillStyle = '#7a3a0a'; g.fillRect(x - 3, y, 7, 1); g.fillRect(x, y - 3, 1, 7); g.fillStyle = '#ffc48a'; g.fillRect(x - 1, y - 2, 1, 1); };
+    if (A) A.music(false);
+    const frame = now => {
+      const el = now - t0; g.clearRect(0, 0, W, H);
+      g.fillStyle = `rgba(0,0,0,${Math.min(1, el / 350)})`; g.fillRect(0, 0, W, H);
+      if (el > 250) ov.classList.add('dark');
+      if (el > 350) court();
+      // shot clock: 3.0 down to 0.0 while the ball is in the air
+      if (el > 350){ const left = Math.max(0, 3 - (el - 350) / 1000 * (3 / ((BUZZ - 350) / 1000))); clock.textContent = '0:0' + left.toFixed(1); if (left <= 0) clock.classList.add('zero'); }
+      if (el >= BUZZ && !buzzed){ buzzed = true; if (A) A.buzzer(); }
+      if (!made){
+        if (el < LAUNCH){ ball(x0 + 2, y0 + Math.sin(el / 80) * 2); }
+        else { const k = ease(Math.min(1, (el - LAUNCH) / FLY)), p = path(k);
+          for (let s = 1; s <= 4; s++){ const q = path(Math.max(0, k - s * .012)); g.globalAlpha = .25 / s; ball(q.x, q.y); g.globalAlpha = 1; }   // motion trail
+          ball(p.x, p.y); }
+        if (el >= IN){ made = true; netK = 1; if (A){ A.swish(); A.roar(1.4, 5); if (heaveStop) heaveStop(); heaveStop = A.heaveSong(); current.cleanup.push(() => { if (heaveStop){ heaveStop(); heaveStop = null; } }); }
+          pop(rimX, rimY, 40, 1.5, ['#ffd23f', '#ffffff', '#ff7a1f']); ov.classList.add('txt'); }
+      } else {
+        const d = el - IN; netK = Math.max(0, 1 - d / 900);
+        if (d < 400) ball(rimX, rimY + 4 + d / 400 * (floor - rimY - 8));                 // drops through and bounces away
+        if (d < 160){ g.fillStyle = `rgba(255,255,255,${.8 * (1 - d / 160)})`; g.fillRect(0, 0, W, H); }
+        if (d > 350) ov.classList.add('td');
+        if (!reduced && el >= nextFw && el < END - 900){ nextFw = el + 200 + Math.random() * 150;
+          const fx = W * (.08 + Math.random() * .84), fy = H * (.08 + Math.random() * .4), c = COLS[Math.floor(Math.random() * COLS.length)];
+          pop(fx, fy, 24 + Math.floor(Math.random() * 14), .7 + Math.random() * .6, [c, '#ffffff', COLS[(COLS.indexOf(c) + 2) % COLS.length]]); }
+      }
+      for (let k = parts.length - 1; k >= 0; k--){ const p = parts[k], age = now - p.b; if (age > p.life){ parts.splice(k, 1); continue; }
+        p.x += p.vx; p.y += p.vy; p.vy += .018; p.vx *= .985; const a = 1 - age / p.life;
+        g.globalAlpha = a; g.fillStyle = (age / 90 | 0) % 4 === 3 ? '#ffffff' : p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+        if (a > .5) g.fillRect(Math.round(p.x - p.vx * 2), Math.round(p.y - p.vy * 2), 1, 1); g.globalAlpha = 1; }
+      if (el > END - 400) ov.style.opacity = Math.max(0, (END - el) / 400);
+      if (el >= END){ ov.remove(); resolve(); return; }
+      raf = requestAnimationFrame(frame);
+    };
+    if (reduced){ // no flight: straight to the make
+      setTimeout(() => { if (A){ A.buzzer(); A.swish(); if (heaveStop) heaveStop(); heaveStop = A.heaveSong(); current.cleanup.push(() => { if (heaveStop){ heaveStop(); heaveStop = null; } }); } ov.classList.add('dark', 'txt', 'td'); }, 300);
+      setTimeout(() => { ov.remove(); resolve(); }, END); current.cleanup.push(() => ov.remove()); return;
+    }
+    raf = requestAnimationFrame(frame);
+    current.cleanup.push(() => { cancelAnimationFrame(raf); ov.remove(); });
+  });
+}
 function climbScreen(title, qs, onDone){
   let pts = 0; const plays = [], tiers = [];
   app.innerHTML = `<section class="arena hoops" id="arena">
@@ -716,16 +793,16 @@ function climbScreen(title, qs, onDone){
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = '';
     askDrive(qb, bar, q, (text, hit) => {
-      const t = BTIERS[tierOf(q, hit && hit.name).key], gain = hit ? hit.pts : 0, from = pts;
+      const t = BTIERS[tierOf(q, hit && hit.name).key], gain = !hit ? 0 : t === BTIERS.world ? 500 : hit.pts, from = pts;   // a Half Courter is worth 500
       pts += gain; plays.push({ id: q.id, hit: hit ? hit.name : null, pts: gain }); tiers.push(t);
       arena.classList.add('playing');
       toast.innerHTML = `<div class="outcome ${t.cls}">${chip(t)}<b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span></div>`;
       call.className = 'call'; call.textContent = '';
-      scene.play(from, pts, t.key, () => {
+      (t === BTIERS.world ? halfCourter(arena) : Promise.resolve()).then(() => scene.play(Math.min(from, 800), Math.min(pts, 800), t.key, () => {
         if (t.key === 'air'){ call.textContent = 'SHOT CLOCK VIOLATION'; call.className = 'call on bad'; }
         refresh();
         later(() => step(i + 1), t.key === 'air' ? 1600 : 800);
-      });
+      }));
     }, '▲ rarer answers climb higher ▲');
   };
   step(0);

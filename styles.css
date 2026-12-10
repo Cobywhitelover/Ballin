@@ -333,3 +333,7 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 @media (prefers-reduced-motion: reduce){.free-now{animation:none}}
 .note-card{border-style:dashed}.note-card .sig{margin-top:auto;text-align:right;color:var(--pink)}
 @media(min-width:760px){.grid.solo{grid-template-columns:repeat(2,minmax(0,360px))}}   /* 2x2, so the developers note sits bottom right */
+.ooak.hc{position:fixed;z-index:60;background:transparent;transition:background .35s}.ooak.hc.dark{background:#000}
+.hc-clock{position:absolute;top:8%;left:50%;transform:translateX(-50%);font:clamp(22px,6vw,48px)/1 var(--px);color:#ff3b3b;text-shadow:0 0 12px rgba(255,59,59,.8);background:#120000;border:3px solid #3a0a0a;padding:8px 14px;opacity:0;transition:opacity .3s}
+.ooak.hc.dark .hc-clock{opacity:1}.hc-clock.zero{animation:hcblink .25s steps(1) infinite}@keyframes hcblink{50%{opacity:.3}}
+.ooak.hc .ooak-t{justify-content:flex-start;padding-top:24%}

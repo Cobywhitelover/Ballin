@@ -135,9 +135,11 @@ window.BallinAudio = (() => {
   // end-of-run terrace chant for "You're the Manager" when you don't score: a wordless away-end chant
   // on an original melody (crowd voices plus claps), looped until the results screen closes
   // original melody in a terrace-chant shape: two swinging phrases that climb, a long held note, then a stomping answer
-  const SACK = [[64, .75], [64, .25], [67, 1], [67, .5], [69, .5], [67, 1], [64, 2], [0, .5],
-                [65, .75], [65, .25], [69, 1], [69, .5], [71, .5], [69, 1], [67, 2.5], [0, .5],
-                [72, 1], [71, .5], [69, .5], [67, 1], [65, 1], [64, 3], [0, 1]];
+  // "You're getting sacked in the morning": the terrace chant's rhythm, two times round, crowd voices plus claps
+  const SACK = [[76, 1], [74, .5], [72, .5], [74, 1], [72, 1.5], [0, .5],
+                [67, .5], [67, .5], [72, .5], [76, 1], [74, .5], [72, .5], [74, 1], [72, 2], [0, .5],
+                [76, 1], [74, .5], [72, .5], [74, 1], [72, 1.5], [0, .5],
+                [67, .5], [67, .5], [72, .5], [76, 1], [74, .5], [72, .5], [74, 1], [72, 2.5], [0, 1.5]]
   function sackChant(){
     if (!ready()) return () => {};
     const out = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; out.gain.value = .7;
@@ -288,6 +290,49 @@ window.BallinAudio = (() => {
     let timer = 0; pump();
     return () => { stop = true; clearTimeout(timer); try { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + .6); setTimeout(() => out.disconnect(), 900); } catch (e) {} };
   }
+  /* ---------- half-court buzzer beater (basketball) ---------- */
+  function buzzer(){   // arena horn: two detuned square waves, a long nasty blast
+    if (!ready()) return; const t = ctx.currentTime;
+    [[233, 0], [247, 6]].forEach(([f, dt]) => { const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      o.type = 'square'; o.frequency.value = f; o.detune.value = dt; lp.type = 'lowpass'; lp.frequency.value = 2200;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.setValueAtTime(.16, t + 1.3); g.gain.linearRampToValueAtTime(0, t + 1.45);
+      o.connect(lp).connect(g).connect(bus.sfx); o.start(t); o.stop(t + 1.5); });
+  }
+  function swish(){ if (!ready()) return; const t = ctx.currentTime; hiss(bus.sfx, t, { dur: .35, peak: .35, f: 5000, f2: 1800, q: .6 }); hiss(bus.sfx, t + .05, { dur: .25, peak: .15, f: 2500, q: 1 }); }
+  // "Last Second": an original upbeat 8-bit chiptune for the celebration (A minor, 132 bpm, Am–F–C–G), NES-style:
+  // pulse-wave chord stabs and lead hook, triangle bass, noise-channel hats and claps, a blippy kick. Loops until stopped.
+  function heaveSong(){
+    if (!ready()) return () => {};
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(bus.music);
+    out.gain.linearRampToValueAtTime(.9, ctx.currentTime + .4);
+    const B = 60 / 132, PROG = [[57, [69, 72, 76]], [53, [69, 72, 77]], [48, [67, 72, 76]], [55, [67, 71, 74]]];
+    const HOOK = [[81, .5], [81, .5], [79, .5], [76, 1], [0, .5], [74, .5], [76, .5],
+                  [77, .5], [77, .5], [76, .5], [72, 1], [0, .5], [72, .5], [74, .5],
+                  [76, .5], [76, .5], [74, .5], [72, .5], [71, .5], [72, .5], [74, 1],
+                  [71, 1], [0, .5], [67, .5], [71, .5], [74, .5], [79, 1]];
+    const kick = t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+      g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g).connect(out); o.start(t); o.stop(t + .32); };
+    const saw = (t, n, dur, peak, cut) => { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(cut * .35, t + dur);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .01); g.gain.setTargetAtTime(0, t + dur * .8, .05); lp.connect(g).connect(out);
+      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz(n); o.connect(lp); o.start(t); o.stop(t + dur + .2); };   // 8-bit pulse voice
+    const bass = (t, n) => { const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = hz(n); lp.type = 'lowpass'; lp.frequency.value = 700;
+      g.gain.setValueAtTime(.32, t); g.gain.setTargetAtTime(0, t + B * .35, .03); o.connect(lp).connect(g).connect(out); o.start(t); o.stop(t + B * .5); };
+    let stop = false, bar = 0, t0 = ctx.currentTime + .1, timer = 0;
+    const playBar = (t, i) => {
+      const [root, chord] = PROG[i % 4];
+      for (let b = 0; b < 4; b++){ const tb = t + b * B;
+        kick(tb); bass(tb + B / 2, root); bass(tb + B * .75, root + 12);
+        hiss(out, tb + B / 2, { dur: .09, peak: .1, f: 9000, q: .7 });
+        if (b % 2) for (let k = 0; k < 3; k++) hiss(out, tb + k * .008, { dur: .07, peak: .18, f: 1500, q: .9 });
+        if (b !== 1) chord.forEach(n => saw(tb + (b === 3 ? B / 2 : 0), n, B * .45, .045, 9000));
+        else for (let k = 0; k < 4; k++) saw(tb + k * B / 4, chord[k % 3] + 12, B * .2, .04, 9000); }   // chip arpeggio
+      if (i >= 4){ let x = 0; const half = i % 2, notes = HOOK.slice(half ? 14 : 0, half ? HOOK.length : 14);   // hook comes in after the intro
+        for (const [n, d] of notes){ if (n){ saw(t + x * B, n, d * B * .9, .085, 9000); saw(t + x * B + .012, n + 12, d * B * .9, .02, 9000); } x += d; } }
+    };
+    const pump = () => { if (stop) return; while (t0 < ctx.currentTime + 1.2){ playBar(t0, bar); t0 += 4 * B; bar++; } timer = setTimeout(pump, 250); };
+    pump();
+    return () => { stop = true; clearTimeout(timer); try { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + .8); setTimeout(() => out.disconnect(), 1000); } catch (e) {} };
+  }
   function ambience(){   // the odd whistle, clap run or horn, all far away
     if (!ready() || !crowdSrc) return;
     const t = ctx.currentTime, r = Math.random();
@@ -391,5 +436,5 @@ window.BallinAudio = (() => {
   };
   function sfx(name){ if (!ready() || !S[name]) return; S[name](); }
 
-  return { music, crowd, roar, sfx, setVol, get vol(){ return { ...vol }; }, unlock, say, chant, sackChant, lossSong, tdCall, get state(){ return ctx ? ctx.state : 'off'; } };
+  return { music, crowd, roar, sfx, setVol, get vol(){ return { ...vol }; }, unlock, say, chant, sackChant, lossSong, tdCall, buzzer, swish, heaveSong, get state(){ return ctx ? ctx.state : 'off'; } };
 })();
