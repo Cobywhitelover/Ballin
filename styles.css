@@ -354,12 +354,22 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .pg-now{position:absolute;right:0;transform:translateY(-50%);font:clamp(9px,1.1vw,12px)/1 var(--px);color:#111;background:#ffd23f;border:2px solid #000;padding:4px 6px;white-space:nowrap;box-shadow:2px 2px 0 #000;z-index:2}
 @media (max-width:600px){.pg-cap{display:none}.pg-tick.half{display:none}}
 
-/* result card after each answer (about 2s) + 3 second countdown bottom left */
-.rbox{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:min(86vw,340px);padding:18px 22px;background:rgba(6,6,18,.9);border:3px solid var(--line);box-shadow:0 0 0 3px #000,0 10px 40px rgba(0,0,0,.6);text-align:center;animation:pop .3s both;transition:opacity .3s,transform .3s;pointer-events:none}
-.rbox b{font:clamp(22px,4vw,34px)/1 var(--px);color:var(--yel)}.rbox span{color:#fff;font-size:clamp(14px,2vw,18px)}.rbox small{color:var(--soft);font-size:13px}
+/* result after each answer (about 2s): no box, just text over the scene */
+:root{--l-ft:#ffd23f;--rainbow:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffd23f,#3dff8b,#29e7ff,#7a5cff,#ff2e88,#ff3b3b)}
+.rbox{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:min(86vw,340px);text-align:center;animation:pop .3s both;transition:opacity .3s,transform .3s;pointer-events:none;text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.9)}
+.rbox b{font:clamp(26px,4.4vw,40px)/1 var(--px);color:#fff}.rbox span{color:#fff;font-size:clamp(14px,2vw,18px)}.rbox small{color:#d8d4f0;font-size:13px}
+.rbox .rt{font:300 clamp(18px,2.8vw,28px)/1 "Helvetica Neue",Arial,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#fff}
 .rbox.out{opacity:0;transform:translate(-50%,-56%)}
-.rbox.t-air{border-color:#6b6880}.rbox.t-air b{color:var(--bad)}.rbox.t-com{border-color:#d9dde5}.rbox.t-cold{border-color:var(--t-cold)}.rbox.t-know{border-color:var(--t-know)}
-.rbox.t-elite{border-color:var(--t-elite)}.rbox.t-elite b{color:var(--t-elite)}.rbox.t-wc{border-color:var(--t-wc)}.rbox.t-one{border-color:#ffe98a}
+.rbox.l-air .rt{color:#b9b3d6}.rbox.l-air b{color:var(--bad)}.rbox.l-ft .rt,.rbox.l-ft b{color:var(--l-ft)}.rbox.t-cold .rt,.rbox.t-cold b{color:var(--t-cold)}.rbox.t-know .rt,.rbox.t-know b{color:var(--t-know)}
+.rbox.t-elite .rt,.rbox.t-elite b{color:var(--t-elite)}
+.rbox.l-wc .rt,.rbox.l-wc b{background:linear-gradient(90deg,#ffd23f,#ffffff,#ffd23f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:oshine 1.2s linear infinite;text-shadow:none;filter:drop-shadow(0 0 10px rgba(255,230,140,.7))}
+.rbox.l-one .rt,.rbox.l-one b{background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:oshine 1.2s linear infinite;text-shadow:none;filter:drop-shadow(0 0 10px rgba(255,255,255,.5))}
+/* ladder tier colours: Free Throw yellow, World Class the old One Of A Kind gold shine, One Of A Kind rainbow */
+.chip.l-air{background:var(--t-air);color:#fff}.chip.l-ft{background:var(--l-ft)}
+.chip.l-wc{background:linear-gradient(90deg,#ffd23f,#ffffff,#ffd23f);background-size:200% 100%;animation:oshine 1.2s linear infinite;box-shadow:0 0 14px rgba(255,230,140,.9);color:#3a2400}
+.chip.l-one{background:var(--rainbow);background-size:200% 100%;animation:oshine 1.6s linear infinite;box-shadow:0 0 14px rgba(255,255,255,.6);color:#fff;text-shadow:1px 1px 0 #000}
+.pips i.l-air{background:var(--t-air)}.pips i.l-ft{background:var(--l-ft)}.pips i.l-wc{background:#fff6cf;box-shadow:0 0 10px #ffd23f}.pips i.l-one{background:var(--rainbow);box-shadow:0 0 10px #fff}
+.outcome.l-ft,.result.l-ft,.log li.l-ft{border-color:var(--l-ft)}.outcome.l-wc,.result.l-wc,.log li.l-wc{border-color:#ffe98a}.outcome.l-one,.result.l-one,.log li.l-one{border-image:var(--rainbow) 1}
 .nextclock{position:absolute;left:clamp(10px,2vw,24px);bottom:clamp(84px,12vh,110px);z-index:4;display:flex;align-items:center;gap:10px;pointer-events:none}
 .nextclock b{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:4px solid var(--yel);background:rgba(6,6,18,.88);font:24px/1 var(--px);color:var(--yel);box-shadow:0 0 14px rgba(255,210,63,.45)}
 .nextclock i{display:none}.nextclock small{font:10px/1.2 var(--px);color:#fff;text-shadow:1px 1px 0 #000;letter-spacing:1px}
@@ -371,3 +381,10 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .sugg{position:absolute;left:clamp(70px,9vw,110px);bottom:calc(100% - 4px);z-index:5;padding:8px 14px;background:#140a30;border:2px solid var(--cyan,#29e7ff);color:#fff;font:15px/1.1 inherit;cursor:pointer;box-shadow:3px 3px 0 #000;animation:pop .2s both}
 .sugg:hover,.sugg:focus{background:#29e7ff;color:#000}
 .sugg[hidden]{display:none}
+/* your answer in a small round tag riding under the football, coloured by rarity */
+.btag{position:absolute;z-index:2;transform:translate(-50%,0);padding:5px 12px;border-radius:999px;background:rgba(8,8,20,.82);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 clamp(11px,1.3vw,14px)/1.1 "Helvetica Neue",Arial,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.btag[hidden]{display:none}
+.btag.k-air{color:#b9b3d6}.btag.k-ft{color:#ffd23f}.btag.k-layup{color:#46b3ff}.btag.k-three{color:#3dff8b}.btag.k-elite{color:#ff3a2a;border-color:rgba(255,58,42,.5)}
+.btag.k-world{background:linear-gradient(90deg,#ffd23f,#ffffff,#ffd23f) padding-box,rgba(8,8,20,.82);color:#3a2400;border-color:#ffe98a}
+.btag.k-one{background-image:linear-gradient(90deg,#ff3b3b,#ff9f1c,#ffd23f,#3dff8b,#29e7ff,#7a5cff,#ff2e88);color:#fff;text-shadow:1px 1px 0 #000;border-color:#fff}
+.rbox::before{content:"";position:absolute;inset:-40px -80px;z-index:-1;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
