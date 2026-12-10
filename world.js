@@ -321,15 +321,13 @@ window.BallinWorld = (() => {
       g.setTransform(RES, 0, -0, RES, 0, -camTop * RES); live(t, camTop, camTop + BH);
       g.setTransform(RES, 0, 0, RES, 0, 0);
       if (dimA > 0){
-        if (kind === 'elite' || kind === 'world' || kind === 'one'){   // blackout with a spotlight beam following the ball up
+        if (kind === 'elite' || kind === 'world' || kind === 'one'){   // blackout with just an illuminated circle following the ball up (no beam, per Max)
           const sx = bw / 2 + bx, sy0 = wy - camTop, rad = kind === 'one' ? 20 : kind === 'world' ? 24 : 28;
           const sp = g.createRadialGradient(sx, sy0, rad * .35, sx, sy0, rad * 1.8);
           sp.addColorStop(0, 'rgba(2,2,8,0)'); sp.addColorStop(.45, `rgba(2,2,8,${dimA * .55})`); sp.addColorStop(1, `rgba(2,2,8,${dimA})`);
           g.fillStyle = sp; g.fillRect(0, 0, bw, BH);
           const beam = kind === 'elite' ? '255,120,90' : kind === 'world' ? '255,236,170' : '255,255,255';
           g.globalCompositeOperation = 'lighter';
-          const bg = g.createLinearGradient(0, 0, 0, sy0); bg.addColorStop(0, `rgba(${beam},${.03 * dimA})`); bg.addColorStop(1, `rgba(${beam},${.2 * dimA})`);
-          g.fillStyle = bg; g.beginPath(); g.moveTo(sx - 6, 0); g.lineTo(sx + 6, 0); g.lineTo(sx + rad * 1.1, sy0); g.lineTo(sx - rad * 1.1, sy0); g.closePath(); g.fill();
           g.fillStyle = `rgba(${beam},${.12 * dimA})`; g.beginPath(); g.ellipse(sx, sy0, rad * 1.1, rad * .9, 0, 0, 6.3); g.fill();
           g.globalCompositeOperation = 'source-over';
         } else { g.fillStyle = `rgba(2,2,8,${dimA})`; g.fillRect(0, 0, bw, BH); }

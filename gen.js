@@ -285,9 +285,9 @@ window.BALLIN_GEN = (() => {
       const seen = new Set();
       for (let b = a; b <= end; b++){
         const e = h.years[b - h.from]; if (e) e.split('|').forEach(n => seen.add(n));
-        if (b - a < 4 || seen.size < 21) continue;
+        if (b - a < 4 || seen.size < (a >= 2000 ? 12 : 21)) continue;   // recent ranges may be shorter (Max wants current questions)
         if (seen.size > 45) break;
-        out.push({ id: `g:${h.topic}:${a}-${b}`, sport: h.sport, topic: h.topic, gen: true, prompt: h.prompt(a, b),
+        out.push({ id: `g:${h.topic}:${a}-${b}`, sport: h.sport, topic: h.topic, gen: true, prompt: h.prompt(a, b), short: seen.size < 21 || undefined,
           answers: rank.filter(n => seen.has(n)).map(spell) });
       }
     }
