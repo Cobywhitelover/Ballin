@@ -57,6 +57,27 @@ function judge(q, text){
   return hit || null;
 }
 
+// autofill: when what you've typed is close to (but not quite) a name on the list, offer that name with a question mark
+function suggest(q, text){
+  const t = norm(text || ''); if (t.length < 4 || judge(q, text)) return null;
+  let best = null, bd = 99;
+  for (const a of scored(q)) for (const k of a.keys){
+    let d = lev(t, k); const lim = Math.max(2, Math.round(k.length * .3));
+    if (d > lim){ const last = norm(a.name.split(' ').pop()); d = last.length >= 4 && t.length >= 4 ? lev(t, last) + .5 : 99; if (d > (last.length >= 7 ? 2.5 : 1.5)) d = 99; }
+    if (d < bd){ bd = d; best = a; }
+  }
+  return best;
+}
+
+function autofill(inp, host, q){
+  const sug = document.createElement('button'); sug.type = 'button'; sug.className = 'sugg'; sug.hidden = true; host.appendChild(sug);
+  const fill = () => { if (sug.hidden) return; inp.value = sug.dataset.n; sug.hidden = true; inp.focus(); };
+  sug.onclick = fill;
+  inp.addEventListener('input', () => { const a = suggest(q, inp.value); sug.hidden = !a; if (a){ sug.dataset.n = a.name; sug.textContent = a.name + '?'; } });
+  inp.addEventListener('keydown', e => { if (e.key === 'Tab' && !sug.hidden){ e.preventDefault(); fill(); } });
+  return sug;
+}
+
 /* ---------- tiers → yards ----------
    A drive starts at the 50, so it is 50 yards to score. Common answers barely move the chains; only a run of rare answers scores. */
 const TIERS = {
@@ -173,7 +194,7 @@ function askQuestion(mount, q, onAnswer){
     <div class="msg" id="msg" aria-live="polite"></div><div class="misses" id="miss"></div>`;
   const inp = mount.querySelector('#in'), msg = mount.querySelector('#msg'), missEl = mount.querySelector('#miss');
   const tb = mount.querySelector('#tb'), secs = mount.querySelector('#secs');
-  inp.focus();
+  inp.focus(); const form = mount.querySelector('#f'); form.style.position = 'relative'; const sug = autofill(inp, form, q);
   const misses = [], end = Date.now() + SECONDS * 1000;
   let done = false;
   const tick = setInterval(() => {
@@ -189,7 +210,7 @@ function askQuestion(mount, q, onAnswer){
     const text = inp.value.trim(); if (!text){ msg.textContent = 'Type an answer first.'; return; }
     const hit = judge(q, text);
     if (hit) return finish(text, hit);
-    misses.push(text); inp.value = ''; msg.textContent = 'Incomplete! Not a correct answer. Run it back.';
+    misses.push(text); inp.value = ''; sug.hidden = true; msg.textContent = 'Incomplete! Not a correct answer. Run it back.';
     missEl.innerHTML = misses.map(m => `<span>✗ ${esc(m)}</span>`).join('');
     inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
   });
@@ -231,6 +252,7 @@ function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yard
   const inp = bar.querySelector('#in'), msg = qb.querySelector('#msg'), missEl = qb.querySelector('#miss');
   const rf = bar.querySelector('#rf'), secs = bar.querySelector('#secs'), ring = bar.querySelector('.ring');
   if (matchMedia('(pointer:fine)').matches) inp.focus();
+  const sug = autofill(inp, bar, q);
   const misses = [], end = Date.now() + SECONDS * 1000;
   let done = false;
   const tick = setInterval(() => {
@@ -255,7 +277,7 @@ function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yard
     const text = inp.value.trim(); if (!text){ msg.textContent = 'Type an answer first.'; return; }
     const hit = judge(q, text);
     if (hit) return finish(text, hit);
-    misses.push(text); inp.value = ''; msg.textContent = 'Incomplete! Run it back.'; SND('brick');
+    misses.push(text); inp.value = ''; sug.hidden = true; msg.textContent = 'Incomplete! Run it back.'; SND('brick');
     missEl.innerHTML = misses.map(m => `<span>✗ ${esc(m)}</span>`).join('');
     inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
   };
@@ -347,12 +369,7 @@ function driveScreen(title, qs, base, onDone, opts = {}){
     if (d.over) return finishDrive();
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = '';
-    // the last play: flashing red THIS IS IT until the answer is in
-    let last = null;
-    if (i === PLAYS - 1){ last = document.createElement('div'); last.className = 'this-is-it';
-      last.innerHTML = `<b>THIS IS IT</b><span>${SOC ? 'GO FOR GOAL' : 'GO FOR THE ENDZONE'}</span>`; arena.appendChild(last); }
     askDrive(qb, bar, q, (text, hit) => {
-      if (last){ last.remove(); last = null; }
       const t = tierOf(q, hit && hit.name), yds = t === TIERS.one ? 100 - d.ball : yardsFor(q, hit);   // One Of A Kind = automatic touchdown
       const res = runPlay(d, yds, t === TIERS.student || t === TIERS.world || t === TIERS.one);
       const pp = placePts(q, hit && hit.name);
@@ -869,6 +886,7 @@ const LADDER = [
   [351, 'THE GALAXY OF GREATS', 'floating among the legends.'],
   [450, 'OUTER SPACE', 'out of this world. say hi to the shuttle.']
 ];
+const RESULT_LINE = { air: 'Too obvious. Dig deeper next time.', ft: 'On the board, but everyone knew that one.', layup: 'A solid pull.', three: 'From downtown. Nice pull.', elite: 'Elite. Most people would never think of that.', world: 'World class. That is a deep cut.', one: 'The rarest answer on the list.' };
 const ladderOf = p => LADDER.filter(l => p >= l[0]).pop();
 const ladderPts = r => r.plays.reduce((s, p) => s + (p.pts || 0), 0);
 function ladderScreen(title, qs, base, onDone){
@@ -901,20 +919,23 @@ function ladderScreen(title, qs, base, onDone){
     if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); return onDone({ pts, plays }); }
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = '';
-    let last = null;
-    if (i === qs.length - 1){ last = document.createElement('div'); last.className = 'this-is-it'; last.innerHTML = '<b>THIS IS IT</b><span>FINAL QUESTION</span>'; arena.appendChild(last); }
     askDrive(qb, bar, q, (text, hit) => {
-      if (last){ last.remove(); last = null; }
       const name = hit && hit.name, t = ltierOf(q, name), gain = ansPts(q, name), from = pts;
       pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain }); tiers.push(t);
       arena.classList.add('playing');
-      toast.innerHTML = `<div class="outcome ${t.cls}">${chip(t)}<b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span></div>`;
-      call.className = 'call'; call.textContent = '';
+      toast.innerHTML = ''; call.className = 'call'; call.textContent = '';
       SND(t.snd);
       (t === LTIERS.one ? oneOfAKind(arena, '+100 PTS') : Promise.resolve()).then(() => scene.play(from, pts, t.key, () => {
-        if (t === LTIERS.air){ call.textContent = 'AIRBALL'; call.className = 'call on bad'; }
         refresh();
-        later(() => step(i + 1), t === LTIERS.air ? 1300 : 900);
+        // the result card for about 2 seconds, and a 3 second countdown bottom left before the next question
+        const rb = document.createElement('div'); rb.className = `rbox ${t.cls}`;
+        rb.innerHTML = `${chip(t)}<b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span><small>${RESULT_LINE[t.key] || ''}</small>`;
+        arena.appendChild(rb);
+        const nc = document.createElement('div'); nc.className = 'nextclock'; nc.innerHTML = `<i></i><b>3</b><small>${i + 1 < qs.length ? 'NEXT QUESTION' : 'FINAL SCORE'}</small>`;
+        arena.appendChild(nc);
+        let n = 3; const tick = () => { n--; if (n > 0){ nc.querySelector('b').textContent = n; SND('tick'); later(tick, 1000); } else { nc.remove(); step(i + 1); } };
+        later(() => rb.classList.add('out'), 1800); later(() => rb.remove(), 2100);
+        later(tick, 1000);
       }));
     }, '▲ rarer answers climb higher ▲', hints);
   };
@@ -931,6 +952,7 @@ function ladderSummary(title, res, extra = '', actions = ''){
 const ladderShare = (head, res) => `${head} · ${ladderOf(res.pts)[1]} · ${res.pts} pts\n${res.plays.map(p => ltierOf(byId[p.id], p.hit).sq).join('')}`;
 
 /* ---------- HOME ---------- */
+const SPORT_LOCKED = true;   // Your sport is locked (under maintenance) per Max; set to false to reopen
 const DAILY_ONLY = true;   // other modes switched off for now; set to false to bring them back
 function home(){
   const n = dayNum(), done = store.get('ladder:' + n), st = store.get('stats', { played: 0 });
@@ -943,14 +965,14 @@ function home(){
   const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
-    <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the couch; dig deep for rare answers and climb from the locker room all the way to outer space. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
+    <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the bench; dig deep for rare answers and climb from the locker room all the way to outer space. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
     <div class="ladder">${[['air', '0–10'], ['ft', '11–28'], ['layup', '29–48'], ['three', '49–56'], ['elite', '57–80'], ['world', '81–100']].map(([k, y]) => `<span>${chip(LTIERS[k])}<small>${y} pts</small></span>`).join('')}</div></div></section>
     <section class="band"><div class="wrap">
       ${DAILY_ONLY ? '' : `<div class="soc top"><h2>SPORT OF CHOICE</h2><p>Seven questions from just one sport. Basketball climbs the arena.</p>
         <div class="soc-row">${Object.entries(SPORTS).map(([k, s]) => `<button class="soc-s" data-go="sport-${k}"><span aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.mode}</small><i class="soc-price">${PRICES.sport}</i></button>`).join('')}</div></div>`}
-      <div class="grid${DAILY_ONLY ? ' solo' : ''}">${cards.map(c => `<div class="card${c[5] ? ' soon-card' : ''}"><h2>${c[1]}</h2><p>${c[2]}</p>
-      ${c[0] === 'yoursport' ? `<div class="ys-icons">${Object.entries(SPORTS).map(([k, s]) => `<button class="ys-i" data-go="sport-${k}" title="${esc(s.name)}" aria-label="${esc(s.name)}">${s.icon}</button>`).join('')}</div>` : ''}
-      <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}${note}</div>
+      <div class="grid${DAILY_ONLY ? ' solo' : ''}">${cards.map(c => `<div class="card${c[5] ? ' soon-card' : ''}${c[0] === 'yoursport' && SPORT_LOCKED ? ' locked-card' : ''}"><h2>${c[1]}${c[0] === 'yoursport' && SPORT_LOCKED ? ' <small class="maint">(UNDER MAINTENANCE)</small>' : ''}</h2><p>${c[2]}</p>
+      ${c[0] === 'yoursport' && !SPORT_LOCKED ? `<div class="ys-icons">${Object.entries(SPORTS).map(([k, s]) => `<button class="ys-i" data-go="sport-${k}" title="${esc(s.name)}" aria-label="${esc(s.name)}">${s.icon}</button>`).join('')}</div>` : ''}
+      <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : c[0] === 'yoursport' && SPORT_LOCKED ? '<button class="btn" disabled>🔒 Locked</button>' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}${note}</div>
 
       <div class="hs"><span>Games played <b>${st.played}</b></span><span>Best score <b>${st.best ? st.best + ' pts' : '—'}</b></span><span>Top level <b>${st.best ? ladderOf(st.best)[1].replace(/^THE /, '') : '—'}</b></span></div></div></section>`;
   startClock();
@@ -997,7 +1019,7 @@ else Object.keys(SPORTS).forEach(k => { views['unlimited-' + k] = () => unlimite
 views.yoursport = yourSport; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
 function route(v){
   route.clean(); hud(null); document.body.classList.remove('turf'); ticker();
-  if (!views[v]) v = 'home';
+  if (!views[v] || (SPORT_LOCKED && (v === 'yoursport' || v.startsWith('sport-')))) v = 'home';
   if (location.hash.slice(1) !== v) history.replaceState(null, '', v === 'home' ? location.pathname : '#' + v);
   if (window.BallinAudio) BallinAudio.music(v === 'home');
   views[v](); window.scrollTo(0, 0);
@@ -1005,29 +1027,29 @@ function route(v){
 route.clean = () => { current.cleanup.splice(0).forEach(f => f()); };
 document.addEventListener('click', e => { if (e.target.closest('button, .btn')) SND('click'); const g = e.target.closest('[data-go]'); if (g) route(g.dataset.go); });
 
-/* ---------- settings: volume sliders + FAQ (gear, top right) ---------- */
-const FAQ = [
-  ['How do I play?', 'Each question has lots of correct answers. Type one. The rarer your correct answer, the more yards you gain. Reach the end zone in as few plays as you can.'],
-  ['How do points work?', 'Every correct answer scores points by its exact place in the answer list, from most common to rarest. With 50 answers, the 45th scores 99 points. The more answers a question has, the finer the steps. The rarest answer of all is worth 1,000. Your drive score is both: how many plays it took to score, and your total points.'],
-  ['What do the tiers mean?', 'Stuffed (the most common 7% of answers, 0–2 yds), Screen Pass (next 13%, 3–5), Good Pull (next 30%, 8–11), Big Play (next 35%, 12–18, first down) and World Class (the rarest 15%, 35 yds, first down). Some say there is something even rarer…'],
-  ['What happens if I get it wrong?', 'A wrong answer is just an incompletion: try again until the 30-second clock runs out. If time runs out, you are sacked for a 5-yard loss. Stuck? You get one HINT per drive: it shows the first letters of a deep-cut answer. Don\'t know it at all? Press IDK to give up the play straight away: it counts the same as the clock running out.'],
-  ['How do first downs work?', 'Gain 10 yards within 4 downs, or make a Big Play or better, to move the chains. Fail on 4th down and it is a turnover.'],
-  ['When does the daily drive change?', 'Every day at midnight UTC. Everyone gets the same 7 questions. You can replay it, but only your first drive counts.'],
-  ['What is Unlimited?', 'Drive after drive with brand-new questions every time. It never repeats a question you have already seen on this device.'],
-  ['How is rarity decided?', 'Answers are ranked from the most obvious to the deepest cut using three things together. First, signals from the real data: years with the team, honors, Hall of Fame status, caps, goals and draft position. Second, a word-familiarity database that measures how often a name appears in everyday English text, ignored for common names like Mike Williams that could be anyone. Third, a hand review of the most-played questions, where the obvious stars were pinned to the top. The rankings are still estimates.'],
-  ['Where do the roster questions come from?', 'Real rosters from Wikipedia: every NBA, MLB and NHL team, NFL rosters since 2012, NFL and MLB drafts, NFL players by college, Premier League club players with 100+ appearances, every World Cup and Euro squad, World Cup goal scorers and Super Bowl touchdowns. Teammate questions are built from the same rosters.'],
-  ['Where does the music come from?', 'All music and sound effects are original and made live in your browser. None of it is real broadcast audio.']
-];
+/* ---------- settings: volume sliders + points index (gear, top right) ---------- */
+// points index + how answers are scored (replaces the old FAQ, per Max)
+const PTS_INDEX = () => `<h3>Answer tiers</h3>
+  <p class="hint">Every correct answer scores 0 to 100 points by how rare it is. Seven questions, so a perfect climb is 700.</p>
+  <table class="ptab"><tbody>${[['air', '0–10', 'One of the first names anyone would say, or no answer at all'], ['ft', '11–28', 'A common answer'], ['layup', '29–48', 'A solid, middle of the list answer'], ['three', '49–56', 'A good pull from the deeper half'], ['elite', '57–80', 'A rare answer most people miss'], ['world', '81–100', 'A true deep cut near the bottom of the list'], ['one', '100', 'The single rarest answer on the list']]
+    .map(([k, r, d]) => `<tr><td>${chip(LTIERS[k])}</td><td><b>${r}</b></td><td>${d}</td></tr>`).join('')}</tbody></table>
+  <h3>Where your points take you</h3>
+  <table class="ptab"><tbody>${[['0–150', 'The locker room'], ['151–250', 'The stadium'], ['251–350', 'The upper deck'], ['351–449', 'The Galaxy of Greats'], ['450+', 'Outer space']].map(([r, d]) => `<tr><td><b>${r}</b></td><td>${d}</td></tr>`).join('')}</tbody></table>
+  <h3>How answers are scored</h3>
+  <p>Each question has a list of correct answers ranked from the most obvious to the deepest cut. Your points come from your answer's place on that list: an answer that is r places from the top of a list of N answers scores about 120 × r ÷ N, capped at 100. The rarest answer on the list always scores 100.</p>
+  <p>Rarity is estimated from three things together: real data (years with the team, honors, Hall of Fame status, caps, goals and draft position), how often a name shows up in everyday English text, and a hand review of the most played questions, where the obvious stars were pinned to the top.</p>
+  <p>Answers are forgiving: small typos are accepted (one for names of 5+ letters, two for 8+). A wrong answer just lets you try again until the clock runs out. HINT shows the first letters of a deep cut, and IDK skips the question for 0 points.</p>
+  <p>The daily climb changes every day at midnight UTC, and everyone gets the same 7 questions. Soccer and basketball keep their own scoring.</p>`;
 function settingsPanel(){
   if (document.getElementById('setp')) return;
   const v = window.BallinAudio ? BallinAudio.vol : { music: .5, sfx: .7, crowd: .4 };
   const p = document.createElement('div'); p.id = 'setp'; p.className = 'setp'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Settings');
   const slider = (k, label) => `<label class="vs"><span>${label}</span><input type="range" min="0" max="100" value="${Math.round(v[k] * 100)}" data-k="${k}"><b>${Math.round(v[k] * 100)}</b></label>`;
   p.innerHTML = `<div class="setbox"><div class="seth"><h2>SETTINGS</h2><button class="x" id="setx" aria-label="Close settings">✕</button></div>
-    <div class="tabs"><button class="tab on" data-t="vol">Volume sliders</button><button class="tab" data-t="faq">FAQ</button></div>
+    <div class="tabs"><button class="tab on" data-t="vol">Volume sliders</button><button class="tab" data-t="faq">Points index</button></div>
     <div class="tp" data-p="vol">${slider('music', 'Music')}${slider('sfx', 'Sound effects')}${slider('crowd', 'Crowd noise')}<div class="actions"><button class="btn ghost" id="tsnd">Test sound</button><span class="hint" id="tst"></span></div>
       <p class="hint">Sound starts after your first tap. Music plays on the home screen. No sound? Turn your device volume up, and on an iPhone flip off the silent switch.</p></div>
-    <div class="tp" data-p="faq" hidden>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div>`;
+    <div class="tp pidx" data-p="faq" hidden>${PTS_INDEX()}</div></div>`;
   document.body.appendChild(p);
   const close = () => p.remove();
   p.onclick = e => { if (e.target === p) close(); };

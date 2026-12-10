@@ -229,8 +229,10 @@ window.BallinWorld = (() => {
         const cols = Math.max(2, Math.min(4, Math.floor(bw / 70))), rows = Math.ceil(GREATS.length / cols), pos = [];
         GREATS.forEach((L, i) => { const c = i % cols, r = Math.floor(i / cols), ph = i * 1.7;
           pos.push([bw * (c + .5) / cols + Math.sin(t / 1600 + ph) * 8 + (r % 2 ? 12 : -12), Y.galaxy + 30 + (r + .5) * 200 / rows + Math.cos(t / 1300 + ph) * 5]); });
+        g.globalAlpha = .32;   // the greats are faded, like ghosts among the stars
         g.strokeStyle = 'rgba(160,210,255,.2)'; g.lineWidth = .5; g.setLineDash([2, 3]); g.beginPath(); pos.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]);
         GREATS.forEach((L, i) => legend(pos[i][0], pos[i][1], L, t, i));
+        g.globalAlpha = 1;
       }
       if (on(Y.roof - 10, Y.wall + 10)){
         for (let x = 6; x < bw; x += 18){ const c = .6 + .4 * Math.sin(t / 700 + x); rr(x, Y.roof + 2, 12, 5, 1, '#fffbe8'); g.globalCompositeOperation = 'lighter'; glow(x + 6, Y.roof + 6, 26, '#fff4d0', .28 * c); g.globalCompositeOperation = 'source-over'; }
@@ -278,21 +280,25 @@ window.BallinWorld = (() => {
     fit();
     const ro = window.ResizeObserver ? new ResizeObserver(fit) : null; ro && ro.observe(canvas);
     const r0 = rnd(Math.floor(Math.random() * 1e6));
-    const SPEC = { air: 1100, ft: 900, layup: 1200, three: 1300, elite: 1500, world: 1900, one: 2000 };
+    const SPEC = { air: 1100, ft: 1000, layup: 1450, three: 1800, elite: 2200, world: 2700, one: 2800 };   // good answers climb slower so you can enjoy it
+    const DIM = { air: 0, ft: .12, layup: .25, three: .4, elite: .55, world: .72, one: .8 };
     const TRAIL = { ft: '#ffffff', layup: '#3dff8b', three: '#ff9f1c', elite: '#ff3a2a', world: '#ffd23f', one: '#ffffff' };
     let lastX = 0, lastY = 0, ang = 0;
     function draw(nowT){
       const dt = Math.min(50, nowT - last); last = nowT; const t = nowT;
-      let sq = 0, ox = 0, tint = null, extraY = 0; const kind = anim && anim.kind;
+      let sq = 0, ox = 0, tint = null, extraY = 0, dimA = 0; const kind = anim && anim.kind;
       spin += dt / (anim ? 70 : 600);
       if (anim){
         const el = nowT - anim.t0, k = Math.min(1, el / anim.d), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, span = anim.to - anim.from;
         shown = anim.from + span * e;
         if (kind === 'air'){ extraY = -Math.sin(Math.min(1, k * 1.4) * Math.PI) * 30; ox = Math.sin(k * 25) * 3 * (1 - k); if (k > .7) sq = Math.sin((k - .7) / .3 * Math.PI) * .8; }
-        else if (kind === 'layup'){ ox = Math.sin(k * Math.PI * 4) * 26 * (1 - k); sq = Math.abs(Math.cos(k * Math.PI * 4)) > .92 ? .5 : 0; }
-        else if (kind === 'three') ox = Math.sin(k * Math.PI) * anim.dir * Math.min(70, bw * .28);
-        else if (kind === 'elite'){ ox = Math.sin(k * Math.PI * 1.5) * anim.dir * Math.min(60, bw * .22); tint = '#ff3a2a'; }
-        else if (kind === 'world' || kind === 'one'){ ox = Math.sin(k * Math.PI * 3) * 40 * (1 - k); tint = '#ffd23f'; }
+        else if (kind === 'layup'){ ox = Math.sin(k * Math.PI * 4) * 5 * (1 - k); extraY = -Math.sin(k * Math.PI) * 10; }
+        else if (kind === 'three'){ ox = Math.sin(k * Math.PI) * anim.dir * Math.min(10, bw * .04); extraY = -Math.sin(k * Math.PI) * 16; }
+        else if (kind === 'elite'){ ox = Math.sin(k * Math.PI * 2) * anim.dir * Math.min(8, bw * .03); extraY = -Math.sin(k * Math.PI) * 22; tint = '#ff3a2a'; }
+        else if (kind === 'world' || kind === 'one'){ ox = Math.sin(k * Math.PI * 4) * 5 * (1 - k); extraY = -Math.sin(k * Math.PI) * 30; tint = '#ffd23f'; }
+        else if (kind === 'ft') extraY = -Math.sin(k * Math.PI) * 6;
+        // the better the answer, the darker the world gets on the way up; it lifts once the ball lands
+        dimA = (DIM[kind] || 0) * (k < 1 ? Math.min(1, k / .85) : Math.max(0, 1 - (el - anim.d) / 450));
         if (k < 1 && kind !== 'air' && TRAIL[kind]) for (let i = 0; i < (kind === 'world' || kind === 'one' ? 4 : kind === 'elite' ? 3 : 1); i++)
           parts.push({ x: bw / 2 + ox + (Math.random() - .5) * 6, wy: yOf(shown) + extraY + 8 + (Math.random() - .5) * 6, vx: (Math.random() - .5) * .6, vy: .2 + Math.random() * .4, life: kind === 'elite' ? 500 : 700,
             c: kind === 'world' || kind === 'one' ? NEON[Math.floor(Math.random() * 6)] : kind === 'elite' ? ['#ff3a2a', '#ff9f1c', '#ffd23f'][Math.floor(Math.random() * 3)] : TRAIL[kind], s: kind === 'elite' ? 2.4 : 1.4 });
@@ -311,6 +317,13 @@ window.BallinWorld = (() => {
       g.drawImage(world, 0, Math.round(camTop * RES), canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
       g.setTransform(RES, 0, -0, RES, 0, -camTop * RES); live(t, camTop, camTop + BH);
       g.setTransform(RES, 0, 0, RES, 0, 0);
+      if (dimA > 0){ g.fillStyle = `rgba(2,2,8,${dimA})`; g.fillRect(0, 0, bw, BH); }
+      if (anim && !anim.landed && kind !== 'air'){   // speed lines streaking past on the way up, more for better answers
+        const n = { ft: 4, layup: 8, three: 12, elite: 18, world: 26, one: 28 }[kind] || 0, col = kind === 'elite' ? '255,90,60' : kind === 'world' || kind === 'one' ? '255,226,120' : '200,230,255';
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < n; i++){ const r = rnd(i * 13 + 5), x = r() * bw, len = 10 + r() * 30, sp = .25 + r() * .35, y = ((t * sp / 4 + r() * BH * 2) % (BH + len)) - len;
+          g.strokeStyle = `rgba(${col},${.18 + r() * .3})`; g.lineWidth = .6 + r() * .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + len); g.stroke(); }
+        g.globalCompositeOperation = 'source-over'; }
       parts = parts.filter(p => (p.life -= dt) > 0);
       g.globalCompositeOperation = 'lighter';
       for (const p of parts){ p.x += p.vx * dt / 16; p.wy += p.vy * dt / 16; g.globalAlpha = Math.min(1, p.life / 300); circ(p.x, sy(p.wy), p.s, p.c); } g.globalAlpha = 1;
@@ -347,6 +360,8 @@ window.BallinWorld = (() => {
         pts = to; const fast = reduced();
         anim = { from, to, kind, t0: performance.now(), d: fast ? 1 : SPEC[kind] || 1000, hold: fast ? 200 : kind === 'world' || kind === 'one' ? 1100 : 600, done, dir: r0() < .5 ? -1 : 1, landed: false };
         if ((kind === 'world' || kind === 'one') && !fast) setTimeout(() => flash('WORLD', 'CLASS'), anim.d * .6);
+        const lvl = { ft: 0, layup: 1, three: 2, elite: 3, world: 4, one: 4 }[kind];
+        if (lvl !== undefined && !fast && window.BallinAudio && BallinAudio.rise) BallinAudio.rise(anim.d * .92, lvl);
       },
       stop(){ alive = false; cancelAnimationFrame(raf); ro && ro.disconnect(); gauge.remove(); }
     };
