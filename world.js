@@ -261,6 +261,7 @@ window.BallinWorld = (() => {
     const CAPS = { 100: 'first down', 200: 'red zone', 300: 'touchdown', 400: 'hall of fame', 500: 'legend status', 600: 'out of this world' };
     gauge.innerHTML = `<div class="pg-rail"></div><div class="pg-strip">${Array.from({ length: 15 }, (_, i) => i * 50).map(p => `<i class="pg-tick${p % 100 ? ' half' : ''}" data-p="${p}"><b>${p} pts</b></i>${CAPS[p] ? `<em class="pg-cap" data-p="${p}">${CAPS[p]}</em>` : ''}`).join('')}<span class="pg-now"></span></div>`;
     host && host.appendChild(gauge);
+    const tag = document.createElement('div'); tag.className = 'btag'; tag.hidden = true; host && host.appendChild(tag);   // your answer rides along under the ball
     const strip = gauge.querySelector('.pg-strip'), now = gauge.querySelector('.pg-now');
     let K = 1;
     const place = () => strip.querySelectorAll('[data-p]').forEach(el => { el.style.top = (yOf(+el.dataset.p) * K) + 'px'; });
@@ -281,8 +282,9 @@ window.BallinWorld = (() => {
     const ro = window.ResizeObserver ? new ResizeObserver(fit) : null; ro && ro.observe(canvas);
     const r0 = rnd(Math.floor(Math.random() * 1e6));
     const SPEC = { air: 1100, ft: 1000, layup: 1450, three: 1800, elite: 2200, world: 2700, one: 2800 };   // good answers climb slower so you can enjoy it
-    const DIM = { air: 0, ft: .12, layup: .25, three: .4, elite: .55, world: .72, one: .8 };
-    const TRAIL = { ft: '#ffffff', layup: '#3dff8b', three: '#ff9f1c', elite: '#ff3a2a', world: '#ffd23f', one: '#ffffff' };
+    const DIM = { air: 0, ft: .1, layup: .2, three: .35, elite: .88, world: .94, one: .97 };   // Elite Pull and up: near blackout with a spotlight on the ball, darker the rarer
+    const TRAIL = { ft: '#ffd23f', layup: '#46b3ff', three: '#3dff8b', elite: '#ff3a2a', world: '#fff1a8', one: '#ffffff' };
+    const GOLD = ['#ffd23f', '#ffffff', '#fff1a8'];
     let lastX = 0, lastY = 0, ang = 0;
     function draw(nowT){
       const dt = Math.min(50, nowT - last); last = nowT; const t = nowT;
@@ -298,11 +300,12 @@ window.BallinWorld = (() => {
         else if (kind === 'world' || kind === 'one'){ ox = Math.sin(k * Math.PI * 4) * 5 * (1 - k); extraY = -Math.sin(k * Math.PI) * 30; tint = '#ffd23f'; }
         else if (kind === 'ft') extraY = -Math.sin(k * Math.PI) * 6;
         // the better the answer, the darker the world gets on the way up; it lifts once the ball lands
-        dimA = (DIM[kind] || 0) * (k < 1 ? Math.min(1, k / .85) : Math.max(0, 1 - (el - anim.d) / 450));
+        dimA = (DIM[kind] || 0) * (k < 1 ? Math.min(1, k / (DIM[kind] >= .85 ? .45 : .85)) : Math.max(0, 1 - (el - anim.d) / 450));
         if (k < 1 && kind !== 'air' && TRAIL[kind]) for (let i = 0; i < (kind === 'world' || kind === 'one' ? 4 : kind === 'elite' ? 3 : 1); i++)
           parts.push({ x: bw / 2 + ox + (Math.random() - .5) * 6, wy: yOf(shown) + extraY + 8 + (Math.random() - .5) * 6, vx: (Math.random() - .5) * .6, vy: .2 + Math.random() * .4, life: kind === 'elite' ? 500 : 700,
-            c: kind === 'world' || kind === 'one' ? NEON[Math.floor(Math.random() * 6)] : kind === 'elite' ? ['#ff3a2a', '#ff9f1c', '#ffd23f'][Math.floor(Math.random() * 3)] : TRAIL[kind], s: kind === 'elite' ? 2.4 : 1.4 });
+            c: kind === 'one' ? NEON[Math.floor(Math.random() * 6)] : kind === 'world' ? GOLD[Math.floor(Math.random() * 3)] : kind === 'elite' ? ['#ff3a2a', '#ff9f1c', '#ffd23f'][Math.floor(Math.random() * 3)] : TRAIL[kind], s: kind === 'elite' ? 2.4 : 1.4 });
         if (k >= 1 && !anim.landed){ anim.landed = true; shown = anim.to;
+          const bl = { three: 0, elite: 1, world: 2, one: 3 }[kind]; if (bl !== undefined && window.BallinAudio && BallinAudio.boom) BallinAudio.boom(bl);
           const n = { air: 6, ft: 10, layup: 14, three: 20, elite: 28, world: 44, one: 50 }[kind] || 10;
           for (let i = 0; i < n; i++){ const a = i / n * 6.283; parts.push({ x: bw / 2 + bx, wy: yOf(anim.to), vx: Math.cos(a) * (1 + Math.random()), vy: Math.sin(a) * (1 + Math.random()), life: 700, c: kind === 'air' ? '#a8a4c0' : TRAIL[kind] || '#fff', s: 1.6 }); }
           if (kind === 'three' || kind === 'elite' || kind === 'world' || kind === 'one') fx = { kind: kind === 'three' ? 'ring' : kind, t0: nowT, ms: kind === 'world' || kind === 'one' ? 1600 : 900 }; }
@@ -317,7 +320,20 @@ window.BallinWorld = (() => {
       g.drawImage(world, 0, Math.round(camTop * RES), canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
       g.setTransform(RES, 0, -0, RES, 0, -camTop * RES); live(t, camTop, camTop + BH);
       g.setTransform(RES, 0, 0, RES, 0, 0);
-      if (dimA > 0){ g.fillStyle = `rgba(2,2,8,${dimA})`; g.fillRect(0, 0, bw, BH); }
+      if (dimA > 0){
+        if (kind === 'elite' || kind === 'world' || kind === 'one'){   // blackout with a spotlight beam following the ball up
+          const sx = bw / 2 + bx, sy0 = wy - camTop, rad = kind === 'one' ? 20 : kind === 'world' ? 24 : 28;
+          const sp = g.createRadialGradient(sx, sy0, rad * .35, sx, sy0, rad * 1.8);
+          sp.addColorStop(0, 'rgba(2,2,8,0)'); sp.addColorStop(.45, `rgba(2,2,8,${dimA * .55})`); sp.addColorStop(1, `rgba(2,2,8,${dimA})`);
+          g.fillStyle = sp; g.fillRect(0, 0, bw, BH);
+          const beam = kind === 'elite' ? '255,120,90' : kind === 'world' ? '255,236,170' : '255,255,255';
+          g.globalCompositeOperation = 'lighter';
+          const bg = g.createLinearGradient(0, 0, 0, sy0); bg.addColorStop(0, `rgba(${beam},${.03 * dimA})`); bg.addColorStop(1, `rgba(${beam},${.2 * dimA})`);
+          g.fillStyle = bg; g.beginPath(); g.moveTo(sx - 6, 0); g.lineTo(sx + 6, 0); g.lineTo(sx + rad * 1.1, sy0); g.lineTo(sx - rad * 1.1, sy0); g.closePath(); g.fill();
+          g.fillStyle = `rgba(${beam},${.12 * dimA})`; g.beginPath(); g.ellipse(sx, sy0, rad * 1.1, rad * .9, 0, 0, 6.3); g.fill();
+          g.globalCompositeOperation = 'source-over';
+        } else { g.fillStyle = `rgba(2,2,8,${dimA})`; g.fillRect(0, 0, bw, BH); }
+      }
       if (anim && !anim.landed && kind !== 'air'){   // speed lines streaking past on the way up, more for better answers
         const n = { ft: 4, layup: 8, three: 12, elite: 18, world: 26, one: 28 }[kind] || 0, col = kind === 'elite' ? '255,90,60' : kind === 'world' || kind === 'one' ? '255,226,120' : '200,230,255';
         g.globalCompositeOperation = 'lighter';
@@ -349,6 +365,7 @@ window.BallinWorld = (() => {
       // the tracker follows the ball
       strip.style.transform = `translateY(${-camTop * K}px)`;
       now.style.top = (wy * K) + 'px'; now.textContent = Math.round(shown) + ' pts';
+      if (!tag.hidden){ tag.style.left = (X * K) + 'px'; tag.style.top = ((Yb + R * 2.2 + 4) * K) + 'px'; }
     }
     const loop = nowT => { if (!alive) return; draw(nowT); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
@@ -356,14 +373,16 @@ window.BallinWorld = (() => {
       setTimeout(() => { overlay.className = 'wc-flash'; overlay.innerHTML = ''; }, 1300); }
     return {
       set(p){ pts = p; if (!anim){ shown = p; camTop = Math.max(0, Math.min(TOPW - BH, yOf(p) - BH * .72)); } },
-      play(from, to, kind, done){
+      play(from, to, kind, done, label){
+        if (label){ tag.textContent = label; tag.className = 'btag k-' + kind; tag.hidden = false; } else tag.hidden = true;
         pts = to; const fast = reduced();
         anim = { from, to, kind, t0: performance.now(), d: fast ? 1 : SPEC[kind] || 1000, hold: fast ? 200 : kind === 'world' || kind === 'one' ? 1100 : 600, done, dir: r0() < .5 ? -1 : 1, landed: false };
-        if ((kind === 'world' || kind === 'one') && !fast) setTimeout(() => flash('WORLD', 'CLASS'), anim.d * .6);
+        if ((kind === 'world' || kind === 'one') && !fast) setTimeout(() => kind === 'one' ? flash('ONE OF', 'A KIND') : flash('WORLD', 'CLASS'), anim.d * .6);
         const lvl = { ft: 0, layup: 1, three: 2, elite: 3, world: 4, one: 4 }[kind];
         if (lvl !== undefined && !fast && window.BallinAudio && BallinAudio.rise) BallinAudio.rise(anim.d * .92, lvl);
       },
-      stop(){ alive = false; cancelAnimationFrame(raf); ro && ro.disconnect(); gauge.remove(); }
+      untag(){ tag.hidden = true; },
+      stop(){ alive = false; cancelAnimationFrame(raf); ro && ro.disconnect(); gauge.remove(); tag.remove(); }
     };
   }
   return { make };

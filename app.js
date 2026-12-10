@@ -59,12 +59,14 @@ function judge(q, text){
 
 // autofill: when what you've typed is close to (but not quite) a name on the list, offer that name with a question mark
 function suggest(q, text){
-  const t = norm(text || ''); if (t.length < 4 || judge(q, text)) return null;
+  // nerfed per Max: only fixes spelling. You must have typed (nearly) the whole name, at most one typo past what is
+  // already accepted, and never from a last name or a partial name alone.
+  const t = norm(text || ''); if (t.length < 6 || judge(q, text)) return null;
   let best = null, bd = 99;
   for (const a of scored(q)) for (const k of a.keys){
-    let d = lev(t, k); const lim = Math.max(2, Math.round(k.length * .3));
-    if (d > lim){ const last = norm(a.name.split(' ').pop()); d = last.length >= 4 && t.length >= 4 ? lev(t, last) + .5 : 99; if (d > (last.length >= 7 ? 2.5 : 1.5)) d = 99; }
-    if (d < bd){ bd = d; best = a; }
+    if (Math.abs(t.length - k.length) > 1) continue;
+    const tol = k.length >= 8 ? 2 : k.length >= 5 ? 1 : 0, d = lev(t, k);
+    if (d <= tol + 1 && d <= k.length * .2 && d < bd){ bd = d; best = a; }
   }
   return best;
 }
@@ -605,6 +607,8 @@ function unlimitedQs(){
     for (const q of shuffle(pool(k), R)){
       if (tp.has(topicOf(q))) continue;
       if (q.sport === 'Hockey' && R() < .8) continue; 
+      { const [a, e] = spanOf(q); if (e > 0 && e < 1e9){ const mid = (a + e) / 2; if (R() < (e < 2005 ? .85 : mid < 1998 ? .75 : mid < 2008 ? .35 : 0)) continue; } }   // year-range questions lean recent (Max)
+
       if (q.kind === 'nation' && R() < (socObscure(q) ? .95 : .7)) continue;   // country-squad questions: rarely     // hockey comes up less often
       picked.push(q); tp.add(topicOf(q)); note(q); return true;
     }
@@ -856,29 +860,31 @@ function hoopsSummary(title, res, extra = '', actions = null){
 
 /* ---------- THE LADDER: every mode but soccer and basketball. Points from 0 up; a soccer ball climbs five worlds ---------- */
 const LTIERS = {
-  air:   { key: 'air', name: 'Airball', cls: 't-air', sq: '⬛', snd: 'air' },
-  ft:    { key: 'ft', name: 'Free Throw', cls: 't-com', sq: '⬜', snd: 'common' },
-  layup: { key: 'layup', name: 'Layup', cls: 't-cold', sq: '🟦', snd: 'cold' },
-  three: { key: 'three', name: '3 Pointer', cls: 't-know', sq: '🟩', snd: 'knower' },
-  elite: { key: 'elite', name: 'Elite Pull', cls: 't-elite', sq: '🟥', snd: 'student' },
-  world: { key: 'world', name: 'World Class', cls: 't-wc', sq: '🟨', snd: 'world' },
-  one:   { key: 'one', name: 'One Of A Kind', cls: 't-one', sq: '🎆', snd: 'one' }
+  air:   { key: 'air', name: 'Airball', cls: 'l-air', sq: '⬛', snd: 'air', pts: 10 },
+  ft:    { key: 'ft', name: 'Free Throw', cls: 'l-ft', sq: '🟨', snd: 'common', pts: 20 },
+  layup: { key: 'layup', name: 'Layup', cls: 't-cold', sq: '🟦', snd: 'cold', pts: 35 },
+  three: { key: 'three', name: '3 Pointer', cls: 't-know', sq: '🟩', snd: 'knower', pts: 50 },
+  elite: { key: 'elite', name: 'Elite Pull', cls: 't-elite', sq: '🟥', snd: 'student', pts: 70 },
+  world: { key: 'world', name: 'World Class', cls: 'l-wc', sq: '⭐', snd: 'world', pts: 85 },
+  one:   { key: 'one', name: 'One Of A Kind', cls: 'l-one', sq: '🌈', snd: 'one', pts: 100 }
 };
-// points for one answer, 0-100: place r of N scores 120 x r / N, capped at 100; the single rarest answer scores 100
-function ansPts(q, hitName){
-  if (!q || !hitName) return 0;
-  const list = scored(q), i = list.findIndex(a => a.name === hitName);
-  if (i < 0) return 0;
-  return i === list.length - 1 ? 100 : Math.min(100, Math.max(1, Math.round(120 * (i + 1) / list.length)));
+// Krillions-style classification: every tier is worth a fixed number of points, and an answer's tier comes from how
+// familiar it is, i.e. roughly what share of players would say it. Each answer gets an estimated share of guesses from
+// its familiarity rank (the same ranking that orders the list: real-data signals, everyday-word frequency, hand review).
+// Walking down the list from the most familiar name, the answers that soak up the first 30% of guesses are Airballs,
+// the next 20% Free Throws, then 16% Layups, 12% 3 Pointers, 10% Elite Pulls, and the last 12% World Class.
+// The single rarest answer is One Of A Kind. No answer scores 0.
+const LCUTS = [[.30, 'air'], [.50, 'ft'], [.66, 'layup'], [.78, 'three'], [.88, 'elite']];
+function ladderKey(q, hitName){
+  if (!q || !hitName) return null;
+  const list = scored(q), i = list.findIndex(a => a.name === hitName); if (i < 0) return null;
+  if (i === list.length - 1) return 'one';
+  if (!q._cum){ const w = list.map((_, j) => 1 / Math.pow(j + 1, 0.9)), tot = w.reduce((a, b) => a + b, 0); let c = 0; q._cum = w.map(x => { const b = c; c += x / tot; return b; }); }
+  const before = q._cum[i], cut = LCUTS.find(([v]) => before < v);
+  return cut ? cut[1] : 'world';
 }
-// tiers by points (Max's bands, eased a little): 0-10 Airball, 11-28 Free Throw, 29-48 Layup, 49-56 3 Pointer, 57-80 Elite Pull, 81-100 World Class
-function ltierOf(q, hitName){
-  if (!hitName) return LTIERS.air;
-  const list = q ? scored(q) : [], i = list.findIndex(a => a.name === hitName);
-  if (i >= 0 && i === list.length - 1) return LTIERS.one;
-  const p = ansPts(q, hitName);
-  return p <= 10 ? LTIERS.air : p <= 28 ? LTIERS.ft : p <= 48 ? LTIERS.layup : p <= 56 ? LTIERS.three : p <= 80 ? LTIERS.elite : LTIERS.world;
-}
+function ansPts(q, hitName){ const k = ladderKey(q, hitName); return k ? LTIERS[k].pts : 0; }
+function ltierOf(q, hitName){ return LTIERS[ladderKey(q, hitName) || 'air']; }
 const LADDER = [
   [0, 'THE LOCKER ROOM', 'still lacing up. the climb starts here.'],
   [151, 'THE STADIUM', 'out of the tunnel and under the lights.'],
@@ -887,6 +893,10 @@ const LADDER = [
   [450, 'OUTER SPACE', 'out of this world. say hi to the shuttle.']
 ];
 const RESULT_LINE = { air: 'Too obvious. Dig deeper next time.', ft: 'On the board, but everyone knew that one.', layup: 'A solid pull.', three: 'From downtown. Nice pull.', elite: 'Elite. Most people would never think of that.', world: 'World class. That is a deep cut.', one: 'The rarest answer on the list.' };
+// the tier a saved play was awarded: stored with the play; older saves fall back to the tier worth those points,
+// else the old point bands, so a label never disagrees with its points
+const OLD_BANDS = [[10, 'air'], [28, 'ft'], [48, 'layup'], [56, 'three'], [80, 'elite'], [99, 'world'], [100, 'one']];
+const playTier = (q, p) => LTIERS[p.tier] || Object.values(LTIERS).find(t => p.hit && t.pts === p.pts) || (p.hit ? LTIERS[OLD_BANDS.find(([v]) => (p.pts || 0) <= v)[1]] : LTIERS.air);
 const ladderOf = p => LADDER.filter(l => p >= l[0]).pop();
 const ladderPts = r => r.plays.reduce((s, p) => s + (p.pts || 0), 0);
 function ladderScreen(title, qs, base, onDone){
@@ -918,10 +928,10 @@ function ladderScreen(title, qs, base, onDone){
   const step = i => {
     if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); return onDone({ pts, plays }); }
     const q = qs[i];
-    arena.classList.remove('playing'); toast.innerHTML = '';
+    arena.classList.remove('playing'); toast.innerHTML = ''; scene.untag();
     askDrive(qb, bar, q, (text, hit) => {
       const name = hit && hit.name, t = ltierOf(q, name), gain = ansPts(q, name), from = pts;
-      pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain }); tiers.push(t);
+      pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain, tier: t.key }); tiers.push(t);
       arena.classList.add('playing');
       toast.innerHTML = ''; call.className = 'call'; call.textContent = '';
       SND(t.snd);
@@ -929,14 +939,14 @@ function ladderScreen(title, qs, base, onDone){
         refresh();
         // the result card for about 2 seconds, and a 3 second countdown bottom left before the next question
         const rb = document.createElement('div'); rb.className = `rbox ${t.cls}`;
-        rb.innerHTML = `${chip(t)}<b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span><small>${RESULT_LINE[t.key] || ''}</small>`;
+        rb.innerHTML = `<i class="rt">${tname(t)}</i><b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span><small>${RESULT_LINE[t.key] || ''}</small>`;
         arena.appendChild(rb);
         const nc = document.createElement('div'); nc.className = 'nextclock'; nc.innerHTML = `<i></i><b>3</b><small>${i + 1 < qs.length ? 'NEXT QUESTION' : 'FINAL SCORE'}</small>`;
         arena.appendChild(nc);
         let n = 3; const tick = () => { n--; if (n > 0){ nc.querySelector('b').textContent = n; SND('tick'); later(tick, 1000); } else { nc.remove(); step(i + 1); } };
         later(() => rb.classList.add('out'), 1800); later(() => rb.remove(), 2100);
         later(tick, 1000);
-      }));
+      }, hit ? hit.name : 'no answer'));
     }, '▲ rarer answers climb higher ▲', hints);
   };
   step(0);
@@ -947,9 +957,9 @@ function ladderSummary(title, res, extra = '', actions = ''){
     <h2 class="q result-h td">${lv[1]}</h2><p class="hint" style="text-align:center">${lv[2]}</p>
     <div class="score"><b>${res.pts}</b><span>POINTS</span></div>
     <ul class="list">${res.plays.map(p => { const q = byId[p.id]; return `<li><span>${esc(q ? q.prompt : p.id)}<br><small>${p.hit ? esc(p.hit) : 'No answer'}</small></span>
-      <span class="r">${chip(ltierOf(q, p.hit))}<b>+${p.pts}</b></span></li>`; }).join('')}</ul>${extra}${actions}`;
+      <span class="r">${chip(playTier(q, p))}<b>+${p.pts}</b></span></li>`; }).join('')}</ul>${extra}${actions}`;
 }
-const ladderShare = (head, res) => `${head} · ${ladderOf(res.pts)[1]} · ${res.pts} pts\n${res.plays.map(p => ltierOf(byId[p.id], p.hit).sq).join('')}`;
+const ladderShare = (head, res) => `${head} · ${ladderOf(res.pts)[1]} · ${res.pts} pts\n${res.plays.map(p => playTier(byId[p.id], p).sq).join('')}`;
 
 /* ---------- HOME ---------- */
 const SPORT_LOCKED = true;   // Your sport is locked (under maintenance) per Max; set to false to reopen
@@ -966,7 +976,7 @@ function home(){
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
     <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the bench; dig deep for rare answers and climb from the locker room all the way to outer space. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
-    <div class="ladder">${[['air', '0–10'], ['ft', '11–28'], ['layup', '29–48'], ['three', '49–56'], ['elite', '57–80'], ['world', '81–100']].map(([k, y]) => `<span>${chip(LTIERS[k])}<small>${y} pts</small></span>`).join('')}</div></div></section>
+    <div class="ladder">${['air', 'ft', 'layup', 'three', 'elite', 'world', 'one'].map(k => `<span>${chip(LTIERS[k])}<small>${LTIERS[k].pts} pts</small></span>`).join('')}</div></div></section>
     <section class="band"><div class="wrap">
       ${DAILY_ONLY ? '' : `<div class="soc top"><h2>SPORT OF CHOICE</h2><p>Seven questions from just one sport. Basketball climbs the arena.</p>
         <div class="soc-row">${Object.entries(SPORTS).map(([k, s]) => `<button class="soc-s" data-go="sport-${k}"><span aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.mode}</small><i class="soc-price">${PRICES.sport}</i></button>`).join('')}</div></div>`}
@@ -1030,15 +1040,15 @@ document.addEventListener('click', e => { if (e.target.closest('button, .btn')) 
 /* ---------- settings: volume sliders + points index (gear, top right) ---------- */
 // points index + how answers are scored (replaces the old FAQ, per Max)
 const PTS_INDEX = () => `<h3>Answer tiers</h3>
-  <p class="hint">Every correct answer scores 0 to 100 points by how rare it is. Seven questions, so a perfect climb is 700.</p>
-  <table class="ptab"><tbody>${[['air', '0–10', 'One of the first names anyone would say, or no answer at all'], ['ft', '11–28', 'A common answer'], ['layup', '29–48', 'A solid, middle of the list answer'], ['three', '49–56', 'A good pull from the deeper half'], ['elite', '57–80', 'A rare answer most people miss'], ['world', '81–100', 'A true deep cut near the bottom of the list'], ['one', '100', 'The single rarest answer on the list']]
-    .map(([k, r, d]) => `<tr><td>${chip(LTIERS[k])}</td><td><b>${r}</b></td><td>${d}</td></tr>`).join('')}</tbody></table>
+  <p class="hint">Like Krillions, every tier is worth a fixed number of points, and the rarer your answer, the higher the tier. Seven questions, so a perfect climb is 700.</p>
+  <table class="ptab"><tbody>${[['air', 'A household name: one of the first answers most players would give'], ['ft', 'A familiar answer a lot of players would think of'], ['layup', 'Known to real fans, but not the first names people say'], ['three', 'An uncommon answer from the deeper half of the list'], ['elite', 'A rare answer most players would never think of'], ['world', 'A true deep cut that almost nobody says'], ['one', 'The single rarest answer on the list']]
+    .map(([k, d]) => `<tr><td>${chip(LTIERS[k])}</td><td><b>${LTIERS[k].pts} pts</b></td><td>${d}</td></tr>`).join('')}</tbody></table>
   <h3>Where your points take you</h3>
   <table class="ptab"><tbody>${[['0–150', 'The locker room'], ['151–250', 'The stadium'], ['251–350', 'The upper deck'], ['351–449', 'The Galaxy of Greats'], ['450+', 'Outer space']].map(([r, d]) => `<tr><td><b>${r}</b></td><td>${d}</td></tr>`).join('')}</tbody></table>
-  <h3>How answers are scored</h3>
-  <p>Each question has a list of correct answers ranked from the most obvious to the deepest cut. Your points come from your answer's place on that list: an answer that is r places from the top of a list of N answers scores about 120 × r ÷ N, capped at 100. The rarest answer on the list always scores 100.</p>
-  <p>Rarity is estimated from three things together: real data (years with the team, honors, Hall of Fame status, caps, goals and draft position), how often a name shows up in everyday English text, and a hand review of the most played questions, where the obvious stars were pinned to the top.</p>
-  <p>Answers are forgiving: small typos are accepted (one for names of 5+ letters, two for 8+). A wrong answer just lets you try again until the clock runs out. HINT shows the first letters of a deep cut, and IDK skips the question for 0 points.</p>
+  <h3>How answers are classified</h3>
+  <p>Every question has a list of correct answers ranked by familiarity, from the names everyone knows to the deepest cuts. The ranking uses real data (years with the team, honors, Hall of Fame status, caps, goals and draft position), how often a name shows up in everyday English text, and a hand review of the most played questions.</p>
+  <p>From that ranking we estimate what share of players would give each answer, the way Krillions sorts answers by how many people say them. The answers that would take the first 30% of guesses are Airballs, the next 20% Free Throws, then 16% Layups, 12% 3 Pointers, 10% Elite Pulls and the last 12% World Class. The single rarest answer is One Of A Kind. So on a list of 50, only the 3 or 4 biggest names are Airballs, and roughly the bottom third is World Class.</p>
+  <p>Answers are forgiving: small typos are accepted (one for names of 5+ letters, two for 8+), and a close name pops up with a question mark so you can fill it in. A wrong answer lets you try again until the clock runs out. HINT shows the first letters of a deep cut, and IDK skips the question for 0 points.</p>
   <p>The daily climb changes every day at midnight UTC, and everyone gets the same 7 questions. Soccer and basketball keep their own scoring.</p>`;
 function settingsPanel(){
   if (document.getElementById('setp')) return;

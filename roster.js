@@ -1,5 +1,5 @@
 /* Roster questions built from real team rosters and tournament squads (downloaded from Wikipedia, see rosters-data.js).
-   Each team becomes many questions: one per 5-year and 10-year window ("Name a Detroit Pistons player from 2021 to 2026"),
+   Each team becomes many questions: single recent seasons, 3-, 5- and 10-year windows ("Name a Detroit Pistons player from 2021 to 2026"),
    plus an all-time question. Squads become "Name a player in Brazil's squad at the 2022 World Cup".
    Answers are ranked by how often each player's Wikipedia page is read (most read = most common answer).
    Questions are light stubs; the answer list is only built the first time a question is used. */
@@ -58,8 +58,11 @@ window.BALLIN_ROSTER = (() => {
     // no year ranges for college draft picks or club soccer (World Cup questions are built per tournament instead),
     // and none that reach back before 1980
     const noYears = pool.k === 'college' || pool.s === 'Soccer';
-    for (const len of noYears ? [] : pool.o ? [0, 5, 10] : [5, 10, 15]){
-      for (let Y = NOW; Y - len >= Math.max(lo, 1980); Y -= len ? 5 : 1){
+    // weighted to recent years (Max): single seasons back to 2012 and 3-year windows back to 2005 for every team,
+    // 5- and 10-year windows back to 1995, and long 15-year windows only for pools without single seasons
+    const WIN = noYears ? [] : [[0, 2012, 1], [3, 2005, 3], [5, 1995, 5], [10, 1995, 5]].concat(pool.o ? [] : [[15, 1990, 5]]);
+    for (const [len, floor, step] of WIN){
+      for (let Y = NOW; Y - len >= Math.max(lo, floor); Y -= step){
         const X = Y - len, key = X + '-' + Y; if (seen.has(key)) continue; seen.add(key);
         const n = count(X, Y); if (n >= MIN_ANSWERS && n <= 400) stub(pool, X, Y, n);
       }
