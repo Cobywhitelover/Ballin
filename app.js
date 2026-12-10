@@ -13,6 +13,9 @@ const STATIC_TOPIC = { 'nba-mvp': 'nbamvp', 'finals-mvp': 'finalsmvp', 'nba-no1'
   'conn-smythe': 'connsmythe', 'pl-golden-boot': 'plboot', 'ucl-winners': 'ucl', 'march-madness': 'ncaab', 'sb-coach': 'sbcoach' };
 const topicOf = q => q.topic || STATIC_TOPIC[q.id] || q.id;
 const PLAYS = 7, SECONDS = 30, START = 50;          // 7 plays a drive, from the 50-yard line
+// Dev updates on the home page's Developers note: Max's "(X2)" messages, newest first, with when he posted them (Central time)
+const DEV_UPDATES = [
+];
 const NEW_DAY = 345;   // pool additions (Dec 2026) only reach dailies from this number on, so dailies already out stay identical
 const EPOCH = Date.UTC(2026, 0, 1);                 // Ballin #1 = Jan 1 2026 (UTC)
 const PRICES = { knockout: "$2", unlimited: "$1", sport: "$1", allSports: "$5" }; // shown on cards; payments not wired up
@@ -988,7 +991,7 @@ function home(){
     ['yoursport', 'Your sport', `Pick basketball, baseball, football, hockey or soccer (You're the Manager). ${PRICES.sport} a sport or ${PRICES.allSports} for all five.`, `${PRICES.sport} / ${PRICES.allSports}`, 'Pick a sport'],
     ['knockout', 'Knockout', 'You versus five CPUs. The lowest score each round goes home.', 'COMING SOON!', '', true]
   ].slice(0, DAILY_ONLY ? 3 : 4);
-  const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
+  const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><details class="devup"><summary>Dev updates</summary>${DEV_UPDATES.length ? `<ul>${DEV_UPDATES.map(u => `<li><time>${esc(u.t)}</time>${esc(u.text)}</li>`).join('')}</ul>` : '<p class="none">No updates yet.</p>'}</details><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
     <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the bench; dig deep for rare answers and climb from the locker room all the way to outer space. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>

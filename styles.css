@@ -449,3 +449,13 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .rbox .rskip{margin-top:6px;font:10px/1 var(--px);letter-spacing:2px;color:#8fa0c0;opacity:.75;animation:rskip 1.2s steps(2) infinite}
 @keyframes rskip{50%{opacity:.3}}
 .climbing .rdim,.climbing .rbox{cursor:pointer}
+/* Dev updates, inside the Developers note */
+.devup{margin-top:10px}
+.devup summary{display:inline-block;cursor:pointer;list-style:none;padding:6px 10px;border:2px solid var(--yel);border-radius:6px;font:10px/1 var(--px);color:var(--yel);letter-spacing:1px}
+.devup summary::-webkit-details-marker{display:none}
+.devup summary::before{content:'\25B8  '}.devup[open] summary::before{content:'\25BE  '}
+.devup summary:hover{background:rgba(255,210,63,.12)}
+.devup ul{list-style:none;margin:10px 0 0;padding:0;max-height:220px;overflow:auto;display:grid;gap:8px}
+.devup li{font-size:14px;line-height:1.35;border-left:3px solid var(--pink);padding-left:8px}
+.devup time{display:block;font:9px/1.4 var(--px);color:#8fa0c0;margin-bottom:2px}
+.devup .none{margin:8px 0 0;font-size:13px;opacity:.7}
