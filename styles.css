@@ -426,3 +426,12 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .rbox b{font:clamp(20px,2.5vw,26px)/1.1 var(--vt);letter-spacing:.06em}
 .rbox small{font:clamp(16px,1.8vw,19px)/1.2 var(--vt);letter-spacing:.06em}
 .rdim::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.18) 2px 3px)}
+/* answer tag v2: a small dark rounded label above the ball, quoted, uppercase, tier-coloured text, pointer down to the ball */
+.btag{transform:translate(-50%,-100%);padding:7px 12px;border-radius:7px;background:rgba(14,18,34,.88);border:1px solid rgba(255,255,255,.12);
+  font:700 clamp(12px,1.4vw,15px)/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 4px 16px rgba(0,0,0,.55);text-shadow:0 0 8px currentColor}
+.btag::after{content:"\25BC";margin-left:8px;font-size:.7em;vertical-align:middle;opacity:.9}
+.btag.k-air{color:#b9b3d6;text-shadow:none}.btag.k-ft{color:#ffd23f}.btag.k-layup{color:#8fd8ff}.btag.k-three{color:#3dff8b}.btag.k-elite{color:#ff4a3a;border-color:rgba(255,58,42,.35)}
+.btag.k-world{background:rgba(14,18,34,.88);color:#ffd23f;border-color:rgba(255,210,63,.45);text-shadow:0 0 10px rgba(255,210,63,.8)}
+.btag.k-one{background:rgba(14,18,34,.88);border-color:rgba(255,255,255,.5);color:#fff;text-shadow:none}
+.btag.k-one{background-image:none}
+.btag.k-one{animation:tagrb 1.2s linear infinite}@keyframes tagrb{0%{color:#ff3b3b}17%{color:#ff9f1c}33%{color:#ffd23f}50%{color:#3dff8b}67%{color:#29e7ff}83%{color:#c07aff}100%{color:#ff3b3b}}
