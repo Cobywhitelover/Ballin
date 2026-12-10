@@ -48,7 +48,7 @@ function judge(q, text){
   const list = scored(q);
   let hit = list.find(a => a.keys.includes(t));
   if (!hit) for (const a of list) for (const k of a.keys){
-    const tol = k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0;
+    const tol = k.length >= 8 ? 2 : k.length >= 5 ? 1 : 0;
     if (tol && lev(t, k) <= tol){ hit = a; break; }
   }
   return hit || null;
@@ -614,17 +614,17 @@ function freshSportQs(k){
   if (pool.length < PLAYS){ seen = new Set(); used.clear(); pool = all.slice(); }   // every question in this sport has been asked: start over
   // soccer: stick mostly to countries from recent World Cups and the big football nations;
   // squads of lesser-known countries and goal scorers from old World Cups only turn up now and then (or once the rest are used up)
-  if (k === 'soccer'){ const R0 = Math.random, main = pool.filter(q => !socObscure(q) && (q.kind !== 'nation' || R0() < .3)), rare = pool.filter(q => socObscure(q) && R0() < .05);
+  if (k === 'soccer'){ const R0 = Math.random, main = pool.filter(q => !socObscure(q) && (q.kind !== 'nation' || R0() < .1)), rare = pool.filter(q => socObscure(q) && R0() < (q.kind === 'nation' ? .01 : .05));
     if (main.length >= PLAYS) pool = main.concat(rare); }
   // a mix: roster questions, award histories and the rest, no two on the same topic
   const R = Math.random;
-  // soccer leans on leagues, clubs, relegation and managers; at most one country-squad question, and only some games
+  // soccer leans on leagues, clubs, relegation and managers; at most one country-squad question, and only about 1 game in 10
   const groups = k === 'soccer'
     ? [pool.filter(q => q.roster && q.kind !== 'nation'), pool.filter(q => q.gen), pool.filter(q => !q.roster && !q.gen), pool.filter(q => q.kind === 'nation')]
     : [pool.filter(q => q.roster), pool.filter(q => q.gen), pool.filter(q => !q.roster && !q.gen)];
   const picked = [], tp = new Set();
   const takeFrom = g => { for (const q of shuffle(g, R)){ if (tp.has(topicOf(q))) continue; picked.push(q); tp.add(topicOf(q)); note(q); return true; } return false; };
-  const plan = k === 'soccer' ? [2, 2, 2, 0, 0, 1, R() < .4 ? 3 : 1] : [0, 0, 0, 1, 1, 2, 2];
+  const plan = k === 'soccer' ? [2, 2, 2, 0, 0, 1, R() < .1 ? 3 : 1] : [0, 0, 0, 1, 1, 2, 2];
   const backup = k === 'soccer' ? [groups[2], groups[0], groups[1], groups[3]] : groups;   // country squads last
   for (const gi of plan) if (!takeFrom(groups[gi])) backup.some(takeFrom);
   while (picked.length < PLAYS && backup.some(takeFrom));
