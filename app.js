@@ -59,12 +59,14 @@ function judge(q, text){
 
 // autofill: when what you've typed is close to (but not quite) a name on the list, offer that name with a question mark
 function suggest(q, text){
-  const t = norm(text || ''); if (t.length < 4 || judge(q, text)) return null;
+  // nerfed per Max: only fixes spelling. You must have typed (nearly) the whole name, at most one typo past what is
+  // already accepted, and never from a last name or a partial name alone.
+  const t = norm(text || ''); if (t.length < 6 || judge(q, text)) return null;
   let best = null, bd = 99;
   for (const a of scored(q)) for (const k of a.keys){
-    let d = lev(t, k); const lim = Math.max(2, Math.round(k.length * .3));
-    if (d > lim){ const last = norm(a.name.split(' ').pop()); d = last.length >= 4 && t.length >= 4 ? lev(t, last) + .5 : 99; if (d > (last.length >= 7 ? 2.5 : 1.5)) d = 99; }
-    if (d < bd){ bd = d; best = a; }
+    if (Math.abs(t.length - k.length) > 1) continue;
+    const tol = k.length >= 8 ? 2 : k.length >= 5 ? 1 : 0, d = lev(t, k);
+    if (d <= tol + 1 && d <= k.length * .2 && d < bd){ bd = d; best = a; }
   }
   return best;
 }
@@ -605,6 +607,8 @@ function unlimitedQs(){
     for (const q of shuffle(pool(k), R)){
       if (tp.has(topicOf(q))) continue;
       if (q.sport === 'Hockey' && R() < .8) continue; 
+      { const [a, e] = spanOf(q); if (e > 0 && e < 1e9){ const mid = (a + e) / 2; if (R() < (e < 2005 ? .85 : mid < 1998 ? .75 : mid < 2008 ? .35 : 0)) continue; } }   // year-range questions lean recent (Max)
+
       if (q.kind === 'nation' && R() < (socObscure(q) ? .95 : .7)) continue;   // country-squad questions: rarely     // hockey comes up less often
       picked.push(q); tp.add(topicOf(q)); note(q); return true;
     }
@@ -889,6 +893,10 @@ const LADDER = [
   [450, 'OUTER SPACE', 'out of this world. say hi to the shuttle.']
 ];
 const RESULT_LINE = { air: 'Too obvious. Dig deeper next time.', ft: 'On the board, but everyone knew that one.', layup: 'A solid pull.', three: 'From downtown. Nice pull.', elite: 'Elite. Most people would never think of that.', world: 'World class. That is a deep cut.', one: 'The rarest answer on the list.' };
+// the tier a saved play was awarded: stored with the play; older saves fall back to the tier worth those points,
+// else the old point bands, so a label never disagrees with its points
+const OLD_BANDS = [[10, 'air'], [28, 'ft'], [48, 'layup'], [56, 'three'], [80, 'elite'], [99, 'world'], [100, 'one']];
+const playTier = (q, p) => LTIERS[p.tier] || Object.values(LTIERS).find(t => p.hit && t.pts === p.pts) || (p.hit ? LTIERS[OLD_BANDS.find(([v]) => (p.pts || 0) <= v)[1]] : LTIERS.air);
 const ladderOf = p => LADDER.filter(l => p >= l[0]).pop();
 const ladderPts = r => r.plays.reduce((s, p) => s + (p.pts || 0), 0);
 function ladderScreen(title, qs, base, onDone){
@@ -923,7 +931,7 @@ function ladderScreen(title, qs, base, onDone){
     arena.classList.remove('playing'); toast.innerHTML = ''; scene.untag();
     askDrive(qb, bar, q, (text, hit) => {
       const name = hit && hit.name, t = ltierOf(q, name), gain = ansPts(q, name), from = pts;
-      pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain }); tiers.push(t);
+      pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain, tier: t.key }); tiers.push(t);
       arena.classList.add('playing');
       toast.innerHTML = ''; call.className = 'call'; call.textContent = '';
       SND(t.snd);
@@ -949,9 +957,9 @@ function ladderSummary(title, res, extra = '', actions = ''){
     <h2 class="q result-h td">${lv[1]}</h2><p class="hint" style="text-align:center">${lv[2]}</p>
     <div class="score"><b>${res.pts}</b><span>POINTS</span></div>
     <ul class="list">${res.plays.map(p => { const q = byId[p.id]; return `<li><span>${esc(q ? q.prompt : p.id)}<br><small>${p.hit ? esc(p.hit) : 'No answer'}</small></span>
-      <span class="r">${chip(ltierOf(q, p.hit))}<b>+${p.pts}</b></span></li>`; }).join('')}</ul>${extra}${actions}`;
+      <span class="r">${chip(playTier(q, p))}<b>+${p.pts}</b></span></li>`; }).join('')}</ul>${extra}${actions}`;
 }
-const ladderShare = (head, res) => `${head} · ${ladderOf(res.pts)[1]} · ${res.pts} pts\n${res.plays.map(p => ltierOf(byId[p.id], p.hit).sq).join('')}`;
+const ladderShare = (head, res) => `${head} · ${ladderOf(res.pts)[1]} · ${res.pts} pts\n${res.plays.map(p => playTier(byId[p.id], p).sq).join('')}`;
 
 /* ---------- HOME ---------- */
 const SPORT_LOCKED = true;   // Your sport is locked (under maintenance) per Max; set to false to reopen
