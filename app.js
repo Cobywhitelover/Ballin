@@ -386,7 +386,17 @@ function driveScreen(title, qs, base, onDone, opts = {}){
     }, undefined, hints);
   };
   const finishDrive = () => { document.body.classList.remove('turf'); onDone(d, qs); window.scrollTo(0, 0); };
-  step(0);
+  if (SOC) return step(0);
+  // football: a short title card, then cut to the field
+  const intro = document.createElement('div'); intro.className = 'drive-intro';
+  intro.innerHTML = '<b>LAST DRIVE<br>OF THE GAME</b><span></span><small>tap to skip</small>';
+  arena.appendChild(intro);
+  const line = 'Do you have the knowledge to score?', sub = intro.querySelector('span');
+  let started = false, n = 0;
+  const go = () => { if (started) return; started = true; intro.classList.add('cut'); later(() => intro.remove(), 360); step(0); };
+  const type = () => { if (started) return; sub.textContent = line.slice(0, ++n); if (n < line.length) later(type, 38); else later(go, 1300); };
+  later(type, 900);
+  intro.addEventListener('click', go);
 }
 function driveSummary(title, d){
   const yards = d.ball - d.trail[0];
