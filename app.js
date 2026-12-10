@@ -3,7 +3,10 @@ const STATIC = window.BALLIN_QUESTIONS, GEN = window.BALLIN_GEN || [], ROSTER = 
 // no year ranges on soccer: the hand-written Ballon d'Or question uses the full all-time list instead of 1990-2024
 { const bd = STATIC.find(q => q.id === 'ballon-dor'), all = GEN.find(q => q.id === 'g:ballon:all');
   if (bd && all){ bd.prompt = all.prompt; bd.answers = all.answers; } }
-const Q = STATIC.concat(GEN, ROSTER, EXTRA);   // hand-written + generated award histories + real team rosters and squads                       // hand-written questions + thousands of generated year-range ones
+// "Name a player who played for <country> at a World Cup / Euro": only these countries are ever asked (Max's list)
+const NATION_OK = new Set(['Italy', 'France', 'Belgium', 'United States', 'Mexico', 'Poland', 'Sweden', 'Spain', 'Portugal', 'Argentina', 'Morocco', 'Netherlands', 'England']);
+const cutNation = q => q.kind === 'nation' && !NATION_OK.has(q.label);
+const ALLQ = STATIC.concat(GEN, ROSTER, EXTRA), Q = ALLQ.filter(q => !cutNation(q));   // hand-written + generated award histories + real team rosters and squads                       // hand-written questions + thousands of generated year-range ones
 // hand-written questions that cover the same history as a generated set (so one game never asks both)
 const STATIC_TOPIC = { 'nba-mvp': 'nbamvp', 'finals-mvp': 'finalsmvp', 'nba-no1': 'nbano1', 'nba-roy': 'nbaroy', 'heisman': 'heisman', 'nfl-mvp': 'nflmvp',
   'sb-mvp-qb': 'sbmvp', 'sb-mvp-nonqb': 'sbmvp', 'cy-young': 'cy', 'mlb-mvp': 'mlbmvp', 'ballon-dor': 'ballon', 'nhl-hart': 'hart', 'stanley-1990': 'stanley', 'ws-2000': 'ws', 'ws-all-time': 'ws',
@@ -14,7 +17,7 @@ const EPOCH = Date.UTC(2026, 0, 1);                 // Ballin #1 = Jan 1 2026 (U
 const PRICES = { knockout: "$2", unlimited: "$1", sport: "$1", allSports: "$5" }; // shown on cards; payments not wired up
 const BONUS = { first: 10, td: 70, fg: 30 };        // points on top of rarity points
 const app = document.getElementById('app');
-const byId = Object.fromEntries(Q.map(q => [q.id, q]));
+const byId = Object.fromEntries(ALLQ.map(q => [q.id, q]));   // every question, so old results still show
 
 /* ---------- helpers ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -151,7 +154,7 @@ function dayQuestions(d){
   const r = rng(d * 977 + 3);
   // from Ballin #345 on, two of the seven are roster questions (earlier dailies keep the mix they were played with)
   if (d >= 344 && ROSTER.length){ const keep = out.splice(0, 3); out.length = 0; topics.clear(); keep.forEach(q => { out.push(q); topics.add(topicOf(q)); });
-    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !topics.has(topicOf(q))){ out.push(q); topics.add(topicOf(q)); n++; } } }
+    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !topics.has(topicOf(q))){ out.push(q); topics.add(topicOf(q)); n++; } } }
   for (const q of shuffle(GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q))){ out.push(q); topics.add(topicOf(q)); } }
   return shuffle(out, r);
 }
@@ -546,7 +549,7 @@ function unlimitedQs(){
   // question families, so every drive is a balanced mix
   const fam = {
     hand:    STATIC,                                        // hand-written trivia (teams, champions, records)
-    roster:  ROSTER.filter(q => !q.mates),                  // real team rosters, drafts and squads
+    roster:  ROSTER.filter(q => !q.mates && !cutNation(q)),                  // real team rosters, drafts and squads
     mates:   ROSTER.filter(q => q.mates),                   // "Name a teammate of LeBron James"
     awards:  GEN,                                           // award and champion histories
     trivia:  EXTRA.filter(q => q.cat === 'trivia'),         // teams, positions, pitches, penalties, trophies, bowls...
