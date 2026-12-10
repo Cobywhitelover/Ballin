@@ -40,10 +40,22 @@ window.BALLIN_ROSTER = (() => {
       case 'event': return `Name any player from any squad at ${/^Euro/.test(pool.e) ? '' : 'the '}${pool.e}`;
     }
   }
+  // college draft questions: notable FBS programs only (Max). Power conference schools, Notre Dame and Boise State.
+  const FBS = new Set(['Virginia Tech Hokies','Pittsburgh Panthers','Texas A&M Aggies','USC Trojans','Florida Gators','Washington Huskies','Indiana Hoosiers',
+    'Wisconsin Badgers','Ohio State Buckeyes','Miami Hurricanes','North Carolina Tar Heels','Michigan Wolverines','Ole Miss Rebels','Kentucky Wildcats','Texas Longhorns',
+    'Clemson Tigers','Florida State Seminoles','Tennessee Volunteers','Alabama Crimson Tide','Oklahoma Sooners','BYU Cougars','Nebraska Cornhuskers','Arizona Wildcats',
+    'Purdue Boilermakers','Maryland Terrapins','Virginia Cavaliers','Iowa Hawkeyes','Notre Dame Fighting Irish','Stanford Cardinal','SMU Mustangs','Vanderbilt Commodores',
+    'Houston Cougars','LSU Tigers','Auburn Tigers','Baylor Bears','TCU Horned Frogs','Northwestern Wildcats','Illinois Fighting Illini','Arizona State Sun Devils',
+    'Michigan State Spartans','Georgia Tech Yellow Jackets','West Virginia Mountaineers','Georgia Bulldogs','Syracuse Orange','Boston College Eagles','Missouri Tigers',
+    'NC State Wolfpack','Texas Tech Red Raiders','Iowa State Cyclones','UCLA Bruins','Oklahoma State Cowboys','Penn State Nittany Lions','Louisville Cardinals',
+    'Rutgers Scarlet Knights','South Carolina Gamecocks','Colorado Buffaloes','Wake Forest Demon Deacons','Washington State Cougars','Minnesota Golden Gophers',
+    'California Golden Bears','Kansas State Wildcats','Oregon State Beavers','Oregon Ducks','Arkansas Razorbacks','Kansas Jayhawks','Utah Utes','Mississippi State Bulldogs',
+    'Duke Blue Devils','Cincinnati Bearcats','UCF Knights','Boise State Broncos']);
   const out = [];
   function stub(pool, X, Y, n){
     const q = { id: `r:${pool.i}:${X == null ? 'all' : X + '-' + Y}`, sport: pool.s, topic: 'r:' + pool.i, roster: true, size: n, prompt: prompt(pool, X, Y), kind: pool.k, label: pool.l, ev: pool.e };
     if (pool.k === 'mates') q.mates = true;
+    if (pool.k === 'college' && !FBS.has(pool.l)) q.minor = true;   // kept out of the pool (smaller schools)
     let cache = null;
     Object.defineProperty(q, 'answers', { get(){ return cache || (cache = answersFor(pool, X, Y)); }, enumerable: true });
     out.push(q);

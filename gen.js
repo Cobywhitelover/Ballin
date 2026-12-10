@@ -174,6 +174,34 @@ window.BALLIN_GEN = (() => {
         "Shaquille O'Neal|Tim Duncan", 'Allen Iverson', 'Kobe Bryant', 'Kevin Garnett', "Shaquille O'Neal", 'Allen Iverson', 'LeBron James', 'Kobe Bryant', 'LeBron James', "Kobe Bryant|Shaquille O'Neal",
         'Dwyane Wade', 'Kobe Bryant', 'Kevin Durant', 'Chris Paul', 'Kyrie Irving', 'Russell Westbrook', 'Russell Westbrook', 'Anthony Davis', 'LeBron James', 'Kevin Durant',
         'Kawhi Leonard', 'Giannis Antetokounmpo', 'Stephen Curry', 'Jayson Tatum', 'Damian Lillard', 'Stephen Curry'] },
+    { topic: 'naismith', fresh: true, sport: 'College Basketball', from: 1980, prompt: (a, b) => `Name a men's Naismith College Player of the Year from ${a} to ${b}`,
+      top: ['Michael Jordan', 'Zion Williamson', 'Kevin Durant', 'Anthony Davis', 'Tim Duncan', 'Patrick Ewing', 'Cooper Flagg', 'Zach Edey', 'Blake Griffin', 'David Robinson', 'Shane Battier', 'J.J. Redick', 'Jimmer Fredette', 'Christian Laettner'],
+      years: ['Darrell Griffith', 'Ralph Sampson', 'Ralph Sampson', 'Ralph Sampson', 'Michael Jordan', 'Patrick Ewing', 'Johnny Dawkins', 'David Robinson', 'Danny Manning', 'Danny Ferry',
+        'Lionel Simmons', 'Larry Johnson', 'Christian Laettner', 'Calbert Cheaney', 'Glenn Robinson', 'Joe Smith', 'Marcus Camby', 'Tim Duncan', 'Antawn Jamison', 'Elton Brand',
+        'Kenyon Martin', 'Shane Battier', 'Jason Williams', 'T.J. Ford', 'Jameer Nelson', 'Andrew Bogut', 'J.J. Redick', 'Kevin Durant', 'Tyler Hansbrough', 'Blake Griffin',
+        'Evan Turner', 'Jimmer Fredette', 'Anthony Davis', 'Trey Burke', 'Doug McDermott', 'Frank Kaminsky', 'Buddy Hield', 'Frank Mason III', 'Jalen Brunson', 'Zion Williamson',
+        'Obi Toppin', 'Luka Garza', 'Oscar Tshiebwe', 'Zach Edey', 'Zach Edey', 'Cooper Flagg'] },
+    { topic: 'ffmop', fresh: true, sport: 'College Basketball', from: 1980, prompt: (a, b) => `Name a men's Final Four Most Outstanding Player from ${a} to ${b}`,
+      top: ['Anthony Davis', 'Carmelo Anthony', 'Kemba Walker', 'Patrick Ewing', 'Christian Laettner', 'Isiah Thomas', 'James Worthy', 'Hakeem Olajuwon', 'Joakim Noah', 'Shabazz Napier', 'Donte DiVincenzo', 'Richard Hamilton'],
+      years: ['Darrell Griffith', 'Isiah Thomas', 'James Worthy', 'Hakeem Olajuwon', 'Patrick Ewing', 'Ed Pinckney', 'Pervis Ellison', 'Keith Smart', 'Danny Manning', 'Glen Rice',
+        'Anderson Hunt', 'Christian Laettner', 'Bobby Hurley', 'Donald Williams', 'Corliss Williamson', "Ed O'Bannon", 'Tony Delk', 'Miles Simon', 'Jeff Sheppard', 'Richard Hamilton',
+        'Mateen Cleaves', 'Shane Battier', 'Juan Dixon', 'Carmelo Anthony', 'Emeka Okafor', 'Sean May', 'Joakim Noah', 'Corey Brewer', 'Mario Chalmers', 'Wayne Ellington',
+        'Kyle Singler', 'Kemba Walker', 'Anthony Davis', 'Luke Hancock', 'Shabazz Napier', 'Tyus Jones', 'Ryan Arcidiacono', 'Joel Berry II', 'Donte DiVincenzo', 'Kyle Guy',
+        '', 'Jared Butler', 'Ochai Agbaji', 'Adama Sanogo', 'Tristen Newton', 'Walter Clayton Jr.'] },
+    { topic: 'nfldpoy', fresh: true, sport: 'Football', from: 1980, prompt: (a, b) => `Name an NFL Defensive Player of the Year from the ${a} to ${b} seasons`,
+      top: ['Aaron Donald', 'J.J. Watt', 'Lawrence Taylor', 'Ray Lewis', 'T.J. Watt', 'Reggie White', 'Deion Sanders', 'Myles Garrett', 'Nick Bosa', 'Khalil Mack', 'Ed Reed', 'Troy Polamalu', 'Michael Strahan', 'Brian Urlacher'],
+      years: ['Lester Hayes', 'Lawrence Taylor', 'Lawrence Taylor', 'Doug Betters', 'Kenny Easley', 'Mike Singletary', 'Lawrence Taylor', 'Reggie White', 'Mike Singletary', 'Keith Millard',
+        'Bruce Smith', 'Pat Swilling', 'Cortez Kennedy', 'Rod Woodson', 'Deion Sanders', 'Bryce Paup', 'Bruce Smith', 'Dana Stubblefield', 'Reggie White', 'Warren Sapp',
+        'Ray Lewis', 'Michael Strahan', 'Derrick Brooks', 'Ray Lewis', 'Ed Reed', 'Brian Urlacher', 'Jason Taylor', 'Bob Sanders', 'James Harrison', 'Charles Woodson',
+        'Troy Polamalu', 'Terrell Suggs', 'J.J. Watt', 'Luke Kuechly', 'J.J. Watt', 'J.J. Watt', 'Khalil Mack', 'Aaron Donald', 'Aaron Donald', 'Stephon Gilmore',
+        'Aaron Donald', 'T.J. Watt', 'Nick Bosa', 'Myles Garrett', 'Patrick Surtain II'] },
+    { topic: 'cfbnatty', fresh: true, sport: 'College Football', from: 1980, prompt: (a, b) => `Name a college football national champion from the ${a} to ${b} seasons`,
+      top: ['Alabama', 'Ohio State', 'Georgia', 'Clemson', 'LSU', 'Michigan', 'Florida State', 'Miami', 'Florida', 'USC', 'Texas', 'Oklahoma', 'Nebraska', 'Auburn', 'Notre Dame', 'Penn State', 'Tennessee'],
+      years: ['Georgia', 'Clemson', 'Penn State', 'Miami', 'BYU', 'Oklahoma', 'Penn State', 'Miami', 'Notre Dame', 'Miami',
+        'Colorado|Georgia Tech', 'Miami|Washington', 'Alabama', 'Florida State', 'Nebraska', 'Nebraska', 'Florida', 'Michigan|Nebraska', 'Tennessee', 'Florida State',
+        'Oklahoma', 'Miami', 'Ohio State', 'LSU|USC', 'USC', 'Texas', 'Florida', 'LSU', 'Florida', 'Alabama',
+        'Auburn', 'Alabama', 'Alabama', 'Florida State', 'Ohio State', 'Alabama', 'Clemson', 'Alabama', 'Clemson', 'LSU',
+        'Alabama', 'Georgia', 'Georgia', 'Michigan', 'Ohio State'] },
     { topic: 'ncaab', sport: 'College Basketball', from: 1939, prompt: (a, b) => `Name a men's NCAA basketball champion from ${a} to ${b}`,
       top: ['Duke', 'North Carolina', 'Kentucky', 'UCLA', 'UConn', 'Kansas', 'Villanova', 'Michigan State', 'Florida', 'Indiana', 'Louisville', 'Syracuse', 'Virginia', 'Baylor', 'Arizona'],
       years: ['Oregon', 'Indiana', 'Wisconsin', 'Stanford', 'Wyoming', 'Utah', 'Oklahoma A&M', 'Oklahoma A&M', 'Holy Cross', 'Kentucky',
@@ -225,6 +253,10 @@ window.BALLIN_GEN = (() => {
   ];
   // extra spellings people type
   const ALIAS = {
+    'Jason Williams': ['jay williams'], 'T.J. Ford': ['tj ford'], 'J.J. Redick': ['jj redick'], 'J.J. Watt': ['jj watt'], 'T.J. Watt': ['tj watt'], 'Frank Mason III': ['frank mason'],
+    'Joel Berry II': ['joel berry'], 'Walter Clayton Jr.': ['walter clayton'], 'Patrick Surtain II': ['patrick surtain'], 'Zion Williamson': ['zion'], 'Cooper Flagg': ['flagg'],
+    'Miami': ['miami hurricanes', 'the u'], 'USC': ['southern cal', 'southern california'], 'LSU': ['louisiana state'], 'BYU': ['brigham young'], 'Ohio State': ['osu', 'tosu'],
+    'Florida State': ['fsu'], 'Penn State': ['psu'],
     'LeBron James': ['lebron', 'king james'], 'Michael Jordan': ['mj'], 'Magic Johnson': ['magic', 'earvin johnson'], "Shaquille O'Neal": ['shaq', 'shaquille oneal'],
     'Kareem Abdul-Jabbar': ['kareem', 'lew alcindor'], 'Giannis Antetokounmpo': ['giannis'], 'Nikola Jokic': ['jokic'], 'Shai Gilgeous-Alexander': ['sga', 'shai'], 'Luka Doncic': ['luka'],
     'Stephen Curry': ['steph curry', 'steph'], 'Hakeem Olajuwon': ['hakeem', 'akeem olajuwon'], 'Victor Wembanyama': ['wemby', 'wembanyama'], 'Dwyane Wade': ['dwayne wade'],
@@ -249,6 +281,8 @@ window.BALLIN_GEN = (() => {
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const MODERN = 1980;   // no year ranges that start before this
   const ALLTIME = {
+    naismith: "Name a men's Naismith College Player of the Year (any year)", ffmop: "Name a men's Final Four Most Outstanding Player (any year)",
+    nfldpoy: 'Name an NFL Defensive Player of the Year (any season)', cfbnatty: 'Name a college football national champion (any season)',
     nbamvp: 'Name an NBA MVP (any year)', finalsmvp: 'Name an NBA Finals MVP (any year)', nbano1: 'Name an NBA #1 overall draft pick (any year)',
     nbaroy: 'Name an NBA Rookie of the Year (any year)', dpoy: 'Name an NBA Defensive Player of the Year (any year)', sbmvp: 'Name a Super Bowl MVP (any Super Bowl)',
     nflmvp: 'Name an NFL MVP (any season)', heisman: 'Name a Heisman Trophy winner (any year)', mlbmvp: 'Name an AL or NL MVP (any year)',
@@ -278,7 +312,7 @@ window.BALLIN_GEN = (() => {
     const spell = n => { const al = [n].concat(ALIAS[n] || []); const w = lastWord(n); if (counts[norm(w)] === 1 && w.length >= 4) al.push(w.toLowerCase()); return al; };
     const N = h.years.length, end = h.from + N - 1;
     // one all-time question per history, with no years in it
-    if (names.length >= 21) out.push({ id: `g:${h.topic}:all`, sport: h.sport, topic: h.topic, gen: true, prompt: ALLTIME[h.topic] || h.prompt(h.from, end), answers: rank.map(spell) });
+    if (names.length >= 21) out.push({ id: `g:${h.topic}:all`, sport: h.sport, topic: h.topic, gen: true, fresh: h.fresh, prompt: ALLTIME[h.topic] || h.prompt(h.from, end), answers: rank.map(spell) });
     // year ranges only for the modern era, and never for club soccer
     if (h.sport === 'Soccer') continue;
     for (let a = Math.max(h.from, MODERN); a <= end; a++){
@@ -287,7 +321,7 @@ window.BALLIN_GEN = (() => {
         const e = h.years[b - h.from]; if (e) e.split('|').forEach(n => seen.add(n));
         if (b - a < 4 || seen.size < (a >= 2000 ? 12 : 21)) continue;   // recent ranges may be shorter (Max wants current questions)
         if (seen.size > 45) break;
-        out.push({ id: `g:${h.topic}:${a}-${b}`, sport: h.sport, topic: h.topic, gen: true, prompt: h.prompt(a, b), short: seen.size < 21 || undefined,
+        out.push({ id: `g:${h.topic}:${a}-${b}`, sport: h.sport, topic: h.topic, gen: true, fresh: h.fresh, prompt: h.prompt(a, b), short: seen.size < 21 || undefined,
           answers: rank.filter(n => seen.has(n)).map(spell) });
       }
     }

@@ -13,6 +13,7 @@ const STATIC_TOPIC = { 'nba-mvp': 'nbamvp', 'finals-mvp': 'finalsmvp', 'nba-no1'
   'conn-smythe': 'connsmythe', 'pl-golden-boot': 'plboot', 'ucl-winners': 'ucl', 'march-madness': 'ncaab', 'sb-coach': 'sbcoach' };
 const topicOf = q => q.topic || STATIC_TOPIC[q.id] || q.id;
 const PLAYS = 7, SECONDS = 30, START = 50;          // 7 plays a drive, from the 50-yard line
+const NEW_DAY = 345;   // pool additions (Dec 2026) only reach dailies from this number on, so dailies already out stay identical
 const EPOCH = Date.UTC(2026, 0, 1);                 // Ballin #1 = Jan 1 2026 (UTC)
 const PRICES = { knockout: "$2", unlimited: "$1", sport: "$1", allSports: "$5" }; // shown on cards; payments not wired up
 const BONUS = { first: 10, td: 70, fg: 30 };        // points on top of rarity points
@@ -182,8 +183,8 @@ function dayQuestions(d){
   const r = rng(d * 977 + 3), hk = rng(d * 131 + 7);
   // from Ballin #345 on, two of the seven are roster questions (earlier dailies keep the mix they were played with)
   if (d >= 344 && ROSTER.length){ const keep = out.splice(0, 3); out.length = 0; topics.clear(); keep.forEach(q => { out.push(q); topics.add(topicOf(q)); });
-    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); n++; } } }
-  for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); } }
+    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !(q.minor && d >= NEW_DAY) && !topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); n++; } } }
+  for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short && !q.fresh) : d < NEW_DAY ? GEN.filter(q => !q.fresh) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); } }
   return shuffle(out, r);
 }
 const dateLabel = d => new Date(EPOCH + d * 864e5).toLocaleDateString(undefined, { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' });
@@ -587,7 +588,7 @@ function unlimitedQs(){
   // question families, so every drive is a balanced mix
   const fam = {
     hand:    STATIC,                                        // hand-written trivia (teams, champions, records)
-    roster:  ROSTER.filter(q => !q.mates && !cutNation(q)),                  // real team rosters, drafts and squads
+    roster:  ROSTER.filter(q => !q.mates && !q.minor && !cutNation(q)),                  // real team rosters, drafts and squads
     mates:   ROSTER.filter(q => q.mates),                   // "Name a teammate of LeBron James"
     awards:  GEN,                                           // award and champion histories
     trivia:  EXTRA.filter(q => q.cat === 'trivia'),         // teams, positions, pitches, penalties, trophies, bowls...
@@ -945,15 +946,21 @@ function ladderScreen(title, qs, base, onDone){
       SND(t.snd);
       (t === LTIERS.one ? oneOfAKind(arena, '+100 PTS') : Promise.resolve()).then(() => scene.play(from, pts, t.key, () => {
         refresh();
-        // the result card for about 2 seconds, and a 3 second countdown bottom left before the next question
+        // the result card with a 4 second countdown bottom left before the next question
         const rb = document.createElement('div'); rb.className = `rbox ${t.cls}`;
         rb.innerHTML = `<div class="ri" aria-hidden="true">${RESULT_ICON[t.key] || ''}</div><i class="rt">${hit ? tname(t) : 'NO ANSWER'}</i><span class="ra">${hit ? `\u201C${esc(hit.name)}\u201D` : '\u2014'}</span><b><em>+${gain} PTS</em> \u00B7 ${pts} total</b><small>${hit ? RESULT_LINE[t.key] || '' : 'The clock beat you. Next one.'}</small>`;
         const dim = document.createElement('div'); dim.className = 'rdim'; arena.appendChild(dim);   // the scene fades back so the result reads cleanly
         arena.appendChild(rb);
         const nc = document.createElement('div'); nc.className = 'nextclock'; nc.innerHTML = `<i></i><b>3</b><small>${i + 1 < qs.length ? 'NEXT QUESTION' : 'FINAL SCORE'}</small>`;
         arena.appendChild(nc);
-        let n = 3; const tick = () => { n--; if (n > 0){ nc.querySelector('b').textContent = n; SND('tick'); later(tick, 1000); } else { nc.remove(); step(i + 1); } };
-        later(() => { rb.classList.add('out'); dim.classList.add('out'); }, 1800); later(() => { rb.remove(); dim.remove(); }, 2100);
+        // result stays 4 seconds (Max); a click or tap anywhere skips straight to the next question
+        let n = 4, done = false; nc.querySelector('b').textContent = n;
+        const hint = document.createElement('div'); hint.className = 'rskip'; hint.textContent = 'CLICK TO SKIP'; rb.appendChild(hint);
+        const go = () => { if (done) return; done = true; arena.removeEventListener('pointerdown', skip); rb.remove(); dim.remove(); nc.remove(); step(i + 1); };
+        const skip = e => { if (e.target.closest('input,button,a')) return; e.preventDefault(); go(); };
+        later(() => arena.addEventListener('pointerdown', skip), 150);
+        current.cleanup.push(() => arena.removeEventListener('pointerdown', skip));
+        const tick = () => { if (done) return; n--; if (n > 0){ nc.querySelector('b').textContent = n; SND('tick'); later(tick, 1000); } else go(); };
         later(tick, 1000);
       }, hit ? hit.name : 'no answer'));
     }, '▲ rarer answers climb higher ▲', hints);
