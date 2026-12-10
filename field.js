@@ -96,7 +96,7 @@ window.BallinField = (() => {
      Your linemen stand in front of you, the defense waits downfield, and every answer is a throw from your hands. */
   function makePOV(canvas, overlay){
     const out = canvas.getContext('2d'), buf = document.createElement('canvas'), g = buf.getContext('2d');
-    const CH = 2.4, BACK = 9, HALF = 26.67;     // buffer height, eye height (yards), QB depth behind the line, half field width
+    const CH = 4, BACK = 10, QB = 5, HALF = 26.67;   // eye a little above and behind the QB, who sets up 5 yards behind the line     // buffer height, eye height (yards), QB depth behind the line, half field width
     let BH = 180, bw = 320, HZ = 64, FV = 120, cx = 160, sky = null;
     function fit(){
       const cw = canvas.clientWidth || 1280, ch = canvas.clientHeight || 720;
@@ -168,16 +168,37 @@ window.BallinField = (() => {
       { const z = 110 - camYd; if (z > 1){ const b = sy(z), y3 = sy(z, 3.33), y10 = sy(z, 10), xl = sx(-3.08, z), xr = sx(3.08, z), w = Math.max(1, .25 * FV / z);
         box(cx - w / 2, y3, w, b - y3, '#ffd23f'); box(xl, y3 - w / 2, xr - xl, w, '#ffd23f'); box(xl - w / 2, y10, w, y3 - y10, '#ffd23f'); box(xr - w / 2, y10, w, y3 - y10, '#ffd23f'); } }
     }
-    function player(X, yd, jersey, trim, facing){   // a pixel player standing on the field, scaled by distance
-      const z = yd - camYd; if (z < .8) return; const s = FV / z, x = sx(X, z), y = sy(z), h = 2 * s, w = .8 * s;
-      if (h < 3){ box(x - .5, y - 2, 1, 2, jersey); return; }
-      box(x - w * .7, y - h * .05, w * 1.4, Math.max(1, h * .07), 'rgba(0,0,0,.35)');                       // shadow
-      box(x - w * .32, y - h * .45, w * .24, h * .45, '#f4f4f4'); box(x + w * .08, y - h * .45, w * .24, h * .45, '#f4f4f4');   // legs
-      box(x - w * .32, y - h * .1, w * .24, h * .1, '#140c22'); box(x + w * .08, y - h * .1, w * .24, h * .1, '#140c22');       // cleats
-      box(x - w * .55, y - h * .8, w * 1.1, h * .38, jersey); box(x - w * .62, y - h * .8, w * 1.24, h * .1, jersey);            // jersey + pads
-      if (facing === 'back' && h > 14){ box(x - w * .15, y - h * .72, w * .3, h * .2, trim); }                                    // number on the back
-      else box(x - w * .55, y - h * .5, w * 1.1, Math.max(1, h * .05), trim);
-      box(x - w * .28, y - h, w * .56, h * .22, trim === '#ffd23f' ? '#ff2e88' : '#e8e8f0'); box(x - w * .28, y - h * .87, w * .56, Math.max(1, h * .04), '#140c22');   // helmet + facemask
+    const SKIN = ['#e0ac86', '#c68a5e', '#8d5a3b', '#5a3825', '#f1c9a5'];
+    // a detailed pixel player on a 16×32 grid, scaled by distance: helmet with stripe and facemask, shoulder pads,
+    // jersey number, sleeves, gloves, belt, striped pants, socks and cleats, shaded on one side
+    function player(X, yd, jersey, trim, facing, num = 0, pose = ''){
+      const z = yd - camYd; if (z < .6) return; const s = FV / z, x = sx(X, z), y = sy(z), h = 2 * s;
+      if (h < 6){ box(x - h * .2, y - h, Math.max(1, h * .4), h * .35, trim === '#ffd23f' ? '#ff2e88' : '#e8e8f0'); box(x - h * .25, y - h * .65, Math.max(1, h * .5), h * .65, jersey); return; }
+      const u = h / 32, R = (ux, uy, uw, uh, c) => box(x + ux * u, y - h + uy * u, uw * u, uh * u, c);
+      const shell = trim === '#ffd23f' ? '#ff2e88' : '#e8e8f0', skin = SKIN[num % SKIN.length], dark = 'rgba(0,0,0,.22)';
+      R(-7, 30.5, 14, 1.5, 'rgba(0,0,0,.35)');                                                    // shadow
+      // legs: socks, cleats, pants with side stripes
+      R(-4.5, 25, 3.5, 4, jersey); R(1, 25, 3.5, 4, jersey); R(-5, 29, 4.5, 2, '#140c22'); R(.5, 29, 4.5, 2, '#140c22');
+      R(-5, 19, 4.5, 6, '#e8e8f0'); R(.5, 19, 4.5, 6, '#e8e8f0'); R(-5, 19, 1, 6, trim); R(4, 19, 1, 6, trim);
+      R(-5, 18, 10, 1.2, '#140c22');                                                              // belt
+      // torso and shoulder pads
+      R(-5, 12, 10, 6.5, jersey); R(-7.5, 8, 15, 4.5, jersey); R(-7.5, 8, 15, 1, 'rgba(255,255,255,.25)');
+      R(-7.5, 12, 2.5, 1, trim); R(5, 12, 2.5, 1, trim);                                         // sleeve stripes
+      // number on the chest (front) or back
+      const n = String(num % 100); if (u >= .5){ const cw = 1.3, x0 = -(n.length * 4 - 1) * cw / 2;
+        [...n].forEach((ch, i) => { const gl = DIG[ch] || DIG[0]; for (let k = 0; k < 15; k++) if (gl[k] === '1') R(x0 + (i * 4 + k % 3) * cw, (facing === 'back' ? 10 : 11) + Math.floor(k / 3) * cw, cw, cw, '#ffffff'); }); }
+      // arms
+      if (pose === 'throw'){ R(5, 2, 2.5, 7, jersey); R(5.2, -1, 2.2, 3, skin); R(4.5, -4, 4, 3.2, '#7a3a12'); R(5.5, -3, 2, .6, '#ffffff'); }
+      else { R(-8, 9, 2.5, 6, jersey); R(5.5, 9, 2.5, 6, jersey); R(-7.8, 15, 2, 3, skin); R(5.8, 15, 2, 3, skin); R(-8, 18, 2.4, 1.6, '#f4f4f4'); R(5.6, 18, 2.4, 1.6, '#f4f4f4'); }
+      if (pose === 'hold'){ R(-1, 12, 6, 3.4, '#7a3a12'); R(.5, 13.3, 3, .6, '#ffffff'); R(-2, 13, 2, 2.5, '#f4f4f4'); R(4.5, 13, 2, 2.5, '#f4f4f4'); }
+      R(-1.5, 7, 3, 1.5, skin);                                                                    // neck
+      // helmet
+      R(-4, 0, 8, 7.5, shell); R(-3, -.5, 6, 1, shell); R(-.75, -.5, 1.5, 6.5, trim);
+      if (facing === 'back'){ R(-4, 6, 8, 1.5, 'rgba(0,0,0,.25)'); }
+      else { R(-3.5, 4, 7, .9, '#9aa0aa'); R(-3.5, 5.6, 7, .9, '#9aa0aa'); R(-.4, 4, .8, 3.4, '#9aa0aa'); R(-3, 2.6, 6, 1.2, '#140c22'); }
+      R(-4, 3, 1, 1.4, '#140c22'); R(3, 3, 1, 1.4, '#140c22');                                    // ear holes
+      // shading down the far side
+      R(2.5, 0, 1.5, 7, dark); R(5, 8, 2.5, 4.5, dark); R(3, 12, 2, 6.5, dark); R(3.5, 19, 1.5, 6, dark);
     }
     function football(x, y, px, spin){
       const w = Math.max(2, px), h = Math.max(2, Math.round(px * .62));
@@ -185,19 +206,21 @@ window.BallinField = (() => {
       g.fillStyle = '#7a3a12'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), w / 2, h / 2, spin, 0, 7); g.fill();
       if (w > 5){ g.fillStyle = '#fff'; g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(spin); g.fillRect(-w * .2, -.5, w * .4, 1); for (let k = -2; k <= 2; k += 2) g.fillRect(k * w * .06, -1.5, 1, 3); g.restore(); }
     }
-    function hands(k){   // your hands and forearms at the bottom of the screen; k = 0 at rest, 1 fully thrown
-      const up = k * 60, s = Math.min(BH, bw) / 180;
-      for (const side of [-1, 1]){ const hx = cx + side * (16 + k * 30) * s, hy = BH - 26 * s - (BH > 200 ? BH * .1 : 0) + up * (side > 0 ? -.4 : .9);
-        box(hx - 9 * s + side * 10 * s, hy + 10 * s, 14 * s, 30 * s, '#ff2e88');                // sleeve
-        box(hx - 7 * s + side * 6 * s, hy + 2 * s, 12 * s, 12 * s, '#e8e8f0');                  // glove
-        box(hx - 7 * s + side * 6 * s, hy + 2 * s, 12 * s, 2 * s, '#ffffff'); box(hx - 7 * s + side * 6 * s, hy + 12 * s, 12 * s, 2 * s, '#b8b8c8'); }
-      if (k === 0) football(cx, BH - 18 * s - (BH > 200 ? BH * .1 : 0), 22 * s, 0);
-    }
     const SPEC = { air: { fly: 600, hold: 700, arc: 0 }, common: { fly: 650, hold: 1100, arc: 2 }, cold: { fly: 600, hold: 700, arc: 1.2 },
       knower: { fly: 1000, hold: 900, arc: 3.5 }, student: { fly: 1200, hold: 900, arc: 5 }, world: { fly: 1600, hold: 1400, arc: 7 }, one: { fly: 1, hold: 250, arc: 0 } };
+    // yard slider on the right: a grey gauge from your goal line (bottom) to theirs (top), with the ball's live spot
+    function slider(ball){
+      const H2 = BH * .62, top = Math.round(BH * .17), x = bw - 13, w = 5, yOf = yd => top + H2 * (1 - Math.max(0, Math.min(100, yd)) / 100);
+      box(x - 1, top - 1, w + 2, H2 + 2, '#2b2e35'); box(x, top, w, H2, '#8a8f98'); box(x, top, 1, H2, '#b4b9c2');
+      if (state.ltg < 100) box(x - 2, yOf(state.ltg), w + 4, 1, '#ffd23f');
+      box(x - 1, yOf(state.los), w + 2, 1, '#29e7ff');
+      for (let yd = 10; yd <= 90; yd += 10){ const y = yOf(yd); box(x - 3, y, 2, 1, '#5d626b');
+        const n = String(yd <= 50 ? yd : 100 - yd); [...n].forEach((ch, i) => { const gl = DIG[ch]; for (let k = 0; k < 15; k++) if (gl[k] === '1') box(x - 5 - n.length * 4 + i * 4 + k % 3, y - 2 + Math.floor(k / 3), 1, 1, yd === 50 ? '#e8e8f0' : '#a8adb6'); }); }
+      const by = yOf(ball); box(x - 3, by - 2, w + 6, 5, '#140c22'); box(x - 2, by - 1, w + 4, 3, '#7a3a12'); box(x, by, w, 1, '#ffffff');   // the ball marker
+    }
     function draw(now){
-      // camera dolly: the QB lines up 7 yards behind wherever the ball is spotted
-      const want = (anim ? anim.from : state.los) - BACK; camYd += (want - camYd) * .08; if (Math.abs(want - camYd) < .02) camYd = want;
+      // the camera follows the ball: it rides along with every throw, then settles behind the QB at the new spot
+      const want = (anim ? Math.max(anim.from - BACK, (anim.ballYd || anim.from) - BACK + 2) : state.los - BACK); camYd += (want - camYd) * (anim ? .12 : .08); if (Math.abs(want - camYd) < .02) camYd = want;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, BH);
       if (shake > 0){ g.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)); shake *= .9; if (shake < .5) shake = 0; }
       g.drawImage(sky, 0, 0); ground();
@@ -206,17 +229,21 @@ window.BallinField = (() => {
         if (el >= anim.fly + anim.hold){ const cb = anim.done; anim = null; receiver = null; lineUp(); cb && cb(); return; } }
       // players, far to near: defense (navy), your receiver (pink, where the ball is going), your line (pink, backs to you)
       const ppl = [];
-      defense.forEach(([X, d]) => ppl.push([X, state.los + d + (anim && kind !== 'air' ? k * Math.min(6, (anim.to - anim.from) * .3) * (d > 4 ? 1 : .2) : 0), '#1d2b57', '#c8102e', 'front']));
-      if (receiver) ppl.push([receiver.X, receiver.yd, '#ff2e88', '#ffd23f', 'back']);
-      [-4.4, -2.2, 0, 2.2, 4.4].forEach(X => ppl.push([X, (anim ? anim.from : state.los) - .8, '#ff2e88', '#ffd23f', 'back']));
+      const spot = anim ? anim.from : state.los;
+      defense.forEach(([X, d], i) => ppl.push([X, spot + d + (anim && kind !== 'air' ? k * Math.min(6, (anim.to - anim.from) * .3) * (d > 4 ? 1 : .2) : 0), '#1d2b57', '#c8102e', 'front', 20 + i * 7]));
+      if (receiver) ppl.push([receiver.X, receiver.yd, '#ff2e88', '#ffd23f', 'back', 88]);
+      [-4.4, -2.2, 0, 2.2, 4.4].forEach((X, i) => ppl.push([X, spot - .8, '#ff2e88', '#ffd23f', 'back', [74, 66, 55, 63, 71][i]]));
+      // you: the quarterback, back to the camera, ball in hand until the throw
+      ppl.push([kind === 'air' ? -.3 * k : 0, spot - QB, '#ff2e88', '#ffd23f', 'back', 12, !anim || kind === 'air' ? 'hold' : el < 260 ? 'throw' : '']);
       ppl.sort((a, b) => b[1] - a[1]).forEach(p => player(...p));
       if (anim && kind !== 'air' && kind !== 'one'){
         // the throw: from your hands to the receiver, arcing up over the defense
         const e = kind === 'common' ? k : 1 - Math.pow(1 - k, 1.6), Xt = receiver ? receiver.X : 0, ydT = anim.to;
-        const z0 = 3.2, zT = ydT - camYd, z = z0 + (zT - z0) * e, X = Xt * e, h = 1.5 + (1 - 1.5) * e + anim.arc * 4 * e * (1 - e);
+        const y0 = anim.from - QB + .3, yd = y0 + (ydT - y0) * e, zT = ydT - camYd, z = Math.max(.7, yd - camYd), X = .5 + (Xt - .5) * e, h = 2.3 + (1.3 - 2.3) * e + anim.arc * 4 * e * (1 - e);
+        if (phase === 'fly') anim.ballYd = yd;
         if (phase === 'fly'){
-          if (kind === 'student' || kind === 'world'){ anim.trail.push([X, z, h]); if (anim.trail.length > 22) anim.trail.shift();
-            anim.trail.forEach(([tx, tz, th], i) => { const a = i / anim.trail.length; box(sx(tx, tz) - 1, sy(tz, th) - 1, 2 + a * 2, 2 + a * 2, kind === 'world' ? `rgba(255,210,63,${a})` : `rgba(255,232,110,${a * .8})`); }); }
+          if (kind === 'student' || kind === 'world'){ anim.trail.push([X, yd, h]); if (anim.trail.length > 22) anim.trail.shift();
+            anim.trail.forEach(([tx, ty, th], i) => { const a = i / anim.trail.length, tz = Math.max(.7, ty - camYd); box(sx(tx, tz) - 1, sy(tz, th) - 1, 2 + a * 2, 2 + a * 2, kind === 'world' ? `rgba(255,210,63,${a})` : `rgba(255,232,110,${a * .8})`); }); }
           if (kind === 'cold') for (let i = 1; i < 4; i++) box(sx(X, z) - i * 4, sy(z, h) + (i % 2) * 2, 3, 1, 'rgba(255,255,255,.7)');
           box(sx(X, z) - 2, sy(z, 0), Math.max(2, .6 * FV / z), 1, 'rgba(0,0,0,.35)');
           football(sx(X, z), Math.max(8, sy(z, h)), Math.min(26, Math.max(2, .55 * FV / z)), el / 70);
@@ -234,13 +261,13 @@ window.BallinField = (() => {
         }
       }
       if (anim && kind === 'air'){ // sacked: a defender fills the screen and the picture lurches
-        const kk = Math.min(1, el / anim.fly); player(-2 + kk * 1.5, camYd + 6 - kk * 4.4, '#1d2b57', '#c8102e', 'front');
+        const kk = Math.min(1, el / anim.fly); player(-2 + kk * 1.7, anim.from - QB + 4 - kk * 3.4, '#1d2b57', '#c8102e', 'front', 99);
         if (el < 400){ g.fillStyle = `rgba(255,60,90,${.35 * (1 - el / 400)})`; g.fillRect(-10, -10, bw + 20, BH + 20); }
         if (el > anim.fly * .6 && !anim.hit){ anim.hit = true; shake = 10; }
         g.fillStyle = `rgba(0,0,0,${Math.min(.5, kk * .5)})`; g.fillRect(-10, -10, bw + 20, BH + 20);
       }
       // your hands, holding the ball before the snap, following through on the throw
-      hands(anim ? (kind === 'air' ? 0 : Math.min(1, el / 220)) : 0);
+      slider(anim && anim.ballYd && phase === 'fly' ? anim.ballYd : anim && phase === 'land' && kind !== 'air' ? anim.to : state.los);
       if (fx){ const kk = (now - fx.t0) / fx.ms;
         if (kk >= 1) fx = null;
         else if (fx.kind === 'td'){ if (Math.floor(now / 120) % 2){ g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, bw, BH); }
@@ -261,7 +288,7 @@ window.BallinField = (() => {
       play(from, to, kind, done){
         const sp = SPEC[kind] || SPEC.common, fast = reduced();
         const fly = kind === 'world' ? Math.min(2400, sp.fly + Math.max(0, to - from - 35) * 18) : sp.fly;
-        receiver = kind === 'air' || kind === 'one' ? null : { X: kind === 'common' ? (r0() - .5) * 3 : (r0() < .5 ? -1 : 1) * (4 + r0() * 14), yd: to };
+        receiver = kind === 'air' || kind === 'one' ? null : { X: kind === 'common' ? (r0() - .5) * 3 : (r0() < .5 ? -1 : 1) * (3 + r0() * 6), yd: to };
         anim = { from, to, kind, t0: performance.now(), fly: fast ? 1 : fly, hold: fast ? 200 : sp.hold, arc: sp.arc, done, trail: [] };
         if (kind === 'world' && !fast) setTimeout(worldText, fly);
       },

@@ -347,7 +347,12 @@ function driveScreen(title, qs, base, onDone, opts = {}){
     if (d.over) return finishDrive();
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = '';
+    // the last play: flashing red THIS IS IT until the answer is in
+    let last = null;
+    if (i === PLAYS - 1){ last = document.createElement('div'); last.className = 'this-is-it';
+      last.innerHTML = `<b>THIS IS IT</b><span>${SOC ? 'GO FOR GOAL' : 'GO FOR THE ENDZONE'}</span>`; arena.appendChild(last); }
     askDrive(qb, bar, q, (text, hit) => {
+      if (last){ last.remove(); last = null; }
       const t = tierOf(q, hit && hit.name), yds = t === TIERS.one ? 100 - d.ball : yardsFor(q, hit);   // One Of A Kind = automatic touchdown
       const res = runPlay(d, yds, t === TIERS.student || t === TIERS.world || t === TIERS.one);
       const pp = placePts(q, hit && hit.name);

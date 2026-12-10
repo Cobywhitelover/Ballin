@@ -337,3 +337,11 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .hc-clock{position:absolute;top:8%;left:50%;transform:translateX(-50%);font:clamp(22px,6vw,48px)/1 var(--px);color:#ff3b3b;text-shadow:0 0 12px rgba(255,59,59,.8);background:#120000;border:3px solid #3a0a0a;padding:8px 14px;opacity:0;transition:opacity .3s}
 .ooak.hc.dark .hc-clock{opacity:1}.hc-clock.zero{animation:hcblink .25s steps(1) infinite}@keyframes hcblink{50%{opacity:.3}}
 .ooak.hc .ooak-t{justify-content:flex-start;padding-top:24%}
+
+/* last play of a drive: flashing red THIS IS IT */
+.this-is-it{position:absolute;left:0;right:0;top:15%;z-index:60;padding:10px 0;background:rgba(0,0,0,.55);text-align:center;pointer-events:none;
+  font-family:inherit;color:#ff2a2a;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;animation:tii .5s steps(1) infinite}
+.this-is-it b{display:block;font-size:clamp(28px,7vw,64px);letter-spacing:3px}
+.this-is-it span{display:block;margin-top:8px;font-size:clamp(15px,3.6vw,30px);letter-spacing:2px}
+@keyframes tii{50%{color:#5a0000}}
+@media (max-width:600px){.this-is-it{top:27%}}
