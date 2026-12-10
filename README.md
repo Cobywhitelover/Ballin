@@ -1,5 +1,5 @@
 # Ballin (Pre-Alpha)
-
+(Still developing)
 a website made by me to bring your ball knowledge to the test!
 
 A sports trivia game where rare answers win. Every answer is a play: name the obvious and you barely move the chains; dig deep for rare answers and score in as few plays as you can.
