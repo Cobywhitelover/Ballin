@@ -419,3 +419,10 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .rdim{position:absolute;inset:0;z-index:3;background:radial-gradient(ellipse at 50% 42%,rgba(6,6,20,.78),rgba(2,2,8,.9));animation:rdimin .3s both;transition:opacity .3s;pointer-events:none}
 .rdim.out{opacity:0}@keyframes rdimin{from{opacity:0}}
 .rbox::before{display:none}
+/* result: a touch more retro — hard pixel drop shadow with a faint RGB split, terminal type for the details, light scanlines */
+.rbox .rt{text-shadow:3px 3px 0 rgba(0,0,0,.9),-1px 0 0 rgba(255,46,136,.45),1px 0 0 rgba(41,231,255,.45)}
+.rbox.l-wc .rt,.rbox.l-one .rt{filter:drop-shadow(3px 3px 0 rgba(0,0,0,.9))}
+.rbox .ra{font:clamp(22px,2.8vw,30px)/1.1 var(--vt);letter-spacing:.04em}
+.rbox b{font:clamp(20px,2.5vw,26px)/1.1 var(--vt);letter-spacing:.06em}
+.rbox small{font:clamp(16px,1.8vw,19px)/1.2 var(--vt);letter-spacing:.06em}
+.rdim::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.18) 2px 3px)}
