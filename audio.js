@@ -350,9 +350,10 @@ window.BallinAudio = (() => {
     'Six points! Touchdown!', 'Touchdown, Ballin!', 'Got in! Touchdown!', 'Pay dirt! Touchdown!', 'Down the sideline, he scores! Touchdown!'];
   // the touchdown call is always on (the rest of the commentary stays off): the recorded announcer shouts it, then the stadium erupts.
   // No browser-voice fallback here, so it never sounds robotic; if the clips haven't loaded yet, the crowd still goes up.
+  const TD_VOICE = false;   // Max: no commentary at all, so the touchdown is just the crowd erupting
   function tdCall(){
     if (!ready()) return;
-    const d = clip('td', null, true);
+    const d = TD_VOICE ? clip('td', null, true) : 0;
     roar(1.3, 4.5);                                                           // eruption as the call lands
     if (d) setTimeout(() => roar(1, 3), Math.max(400, d * 1000 - 600));        // and a second wave as the call ends
   }

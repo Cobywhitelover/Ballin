@@ -331,3 +331,5 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .free-now small{font-size:.6em;color:#a8f5c8;letter-spacing:0}
 @keyframes freeblink{50%{color:#a8f5c8}}
 @media (prefers-reduced-motion: reduce){.free-now{animation:none}}
+.note-card{border-style:dashed}.note-card .sig{margin-top:auto;text-align:right;color:var(--pink)}
+@media(min-width:760px){.grid.solo{grid-template-columns:repeat(2,minmax(0,360px))}}   /* 2x2, so the developers note sits bottom right */

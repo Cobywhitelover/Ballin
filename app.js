@@ -753,6 +753,7 @@ function home(){
     ['yoursport', 'Your sport', `Pick basketball, baseball, football, hockey or soccer (You're the Manager). ${PRICES.sport} a sport or ${PRICES.allSports} for all five.`, `${PRICES.sport} / ${PRICES.allSports}`, 'Pick a sport'],
     ['knockout', 'Knockout', 'You versus five CPUs. The lowest score each round goes home.', 'COMING SOON!', '', true]
   ].slice(0, DAILY_ONLY ? 3 : 4);
+  const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
     <p>Every answer is a play. Name the obvious and you'll barely move the chains; dig deep for rare answers and score in as few plays as you can. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
@@ -762,7 +763,7 @@ function home(){
         <div class="soc-row">${Object.entries(SPORTS).map(([k, s]) => `<button class="soc-s" data-go="sport-${k}"><span aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.mode}</small><i class="soc-price">${PRICES.sport}</i></button>`).join('')}</div></div>`}
       <div class="grid${DAILY_ONLY ? ' solo' : ''}">${cards.map(c => `<div class="card${c[5] ? ' soon-card' : ''}"><h2>${c[1]}</h2><p>${c[2]}</p>
       ${c[0] === 'yoursport' ? `<div class="ys-icons">${Object.entries(SPORTS).map(([k, s]) => `<button class="ys-i" data-go="sport-${k}" title="${esc(s.name)}" aria-label="${esc(s.name)}">${s.icon}</button>`).join('')}</div>` : ''}
-      <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}</div>
+      <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}${note}</div>
 
       <div class="hs"><span>Drives played <b>${st.played}</b></span><span>Touchdowns <b>${st.tds || 0}</b></span><span>Fastest TD <b>${st.fast ? plays(st.fast) : '—'}</b></span><span>Best drive <b>${st.best ? st.best + ' pts' : '—'}</b></span></div></div></section>`;
   startClock();
