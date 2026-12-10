@@ -403,3 +403,19 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .climbing .gbar .snap{box-shadow:0 4px 0 rgba(0,0,0,.4)}
 .climbing .sugg{border-radius:10px;font:500 15px/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;border-width:1px}
 @media (max-width:600px){.climbing .qq{font-size:16px}.climbing .gbar input{height:48px;font-size:16px}.climbing .gbar .pass,.climbing .gbar .snap{height:48px;font-size:10px;letter-spacing:.08em}}
+
+/* result screen v2: icon, big spaced tier name, quoted answer, points line, one-line note; no box */
+.rbox{gap:10px}
+.rbox .ri{font-size:clamp(34px,5vw,52px);line-height:1;filter:drop-shadow(0 0 14px rgba(160,140,255,.55));animation:rbob 1.6s ease-in-out infinite}
+@keyframes rbob{50%{transform:translateY(-5px)}}
+.rbox .rt{font:700 clamp(30px,5.2vw,54px)/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.22em;margin-top:6px;-webkit-text-stroke:0}
+.rbox .ra{font:700 clamp(16px,2.2vw,22px)/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#fff;margin-top:4px}
+.rbox b{font:600 clamp(15px,2vw,20px)/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#fff;letter-spacing:.04em}
+.rbox b em{font-style:normal}
+.rbox small{font:clamp(11px,1.3vw,13px)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#9fb2d0;letter-spacing:.08em;margin-top:2px}
+.rbox.l-air b em{color:#b9b3d6}.rbox.l-ft b em{color:var(--l-ft)}.rbox.t-cold b em{color:var(--t-cold)}.rbox.t-know b em{color:var(--t-know)}.rbox.t-elite b em{color:var(--t-elite)}.rbox.l-wc b em{color:#ffe98a}.rbox.l-one b em{color:#fff}
+.rbox.l-air b,.rbox.l-ft b,.rbox.t-cold b,.rbox.t-know b,.rbox.t-elite b,.rbox.l-wc b,.rbox.l-one b{color:#fff;background:none;-webkit-background-clip:border-box;background-clip:border-box;animation:none;filter:none;text-shadow:0 2px 0 #000}
+.rbox::before{inset:-60px -110px;background:radial-gradient(closest-side,rgba(4,4,14,.82),rgba(4,4,14,0))}
+.rdim{position:absolute;inset:0;z-index:3;background:radial-gradient(ellipse at 50% 42%,rgba(6,6,20,.78),rgba(2,2,8,.9));animation:rdimin .3s both;transition:opacity .3s;pointer-events:none}
+.rdim.out{opacity:0}@keyframes rdimin{from{opacity:0}}
+.rbox::before{display:none}

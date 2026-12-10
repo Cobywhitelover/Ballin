@@ -894,7 +894,8 @@ const LADDER = [
   [351, 'THE GALAXY OF GREATS', 'floating among the legends.'],
   [450, 'OUTER SPACE', 'out of this world. say hi to the shuttle.']
 ];
-const RESULT_LINE = { air: 'Too obvious. Dig deeper next time.', ft: 'On the board, but everyone knew that one.', layup: 'A solid pull.', three: 'From downtown. Nice pull.', elite: 'Elite. Most people would never think of that.', world: 'World class. That is a deep cut.', one: 'The rarest answer on the list.' };
+const RESULT_ICON = { air: '💨', ft: '🎯', layup: '🏀', three: '👌', elite: '🔥', world: '⭐', one: '🌈' };
+const RESULT_LINE = { air: 'Everybody said that one. Dig deeper.', ft: 'On the board, but plenty of people knew it.', layup: 'A solid pull from real fans.', three: 'From downtown. Not many went there.', elite: 'Elite. Most people never think of that.', world: 'A true deep cut. Almost nobody goes this far.', one: 'The rarest answer on the list. Nobody else had it.' };
 // the tier a saved play was awarded: stored with the play; older saves fall back to the tier worth those points,
 // else the old point bands, so a label never disagrees with its points
 const OLD_BANDS = [[10, 'air'], [28, 'ft'], [48, 'layup'], [56, 'three'], [80, 'elite'], [99, 'world'], [100, 'one']];
@@ -941,12 +942,13 @@ function ladderScreen(title, qs, base, onDone){
         refresh();
         // the result card for about 2 seconds, and a 3 second countdown bottom left before the next question
         const rb = document.createElement('div'); rb.className = `rbox ${t.cls}`;
-        rb.innerHTML = `<i class="rt">${tname(t)}</i><b>+${gain} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span><small>${RESULT_LINE[t.key] || ''}</small>`;
+        rb.innerHTML = `<div class="ri" aria-hidden="true">${RESULT_ICON[t.key] || ''}</div><i class="rt">${hit ? tname(t) : 'NO ANSWER'}</i><span class="ra">${hit ? `\u201C${esc(hit.name)}\u201D` : '\u2014'}</span><b><em>+${gain} PTS</em> \u00B7 ${pts} total</b><small>${hit ? RESULT_LINE[t.key] || '' : 'The clock beat you. Next one.'}</small>`;
+        const dim = document.createElement('div'); dim.className = 'rdim'; arena.appendChild(dim);   // the scene fades back so the result reads cleanly
         arena.appendChild(rb);
         const nc = document.createElement('div'); nc.className = 'nextclock'; nc.innerHTML = `<i></i><b>3</b><small>${i + 1 < qs.length ? 'NEXT QUESTION' : 'FINAL SCORE'}</small>`;
         arena.appendChild(nc);
         let n = 3; const tick = () => { n--; if (n > 0){ nc.querySelector('b').textContent = n; SND('tick'); later(tick, 1000); } else { nc.remove(); step(i + 1); } };
-        later(() => rb.classList.add('out'), 1800); later(() => rb.remove(), 2100);
+        later(() => { rb.classList.add('out'); dim.classList.add('out'); }, 1800); later(() => { rb.remove(); dim.remove(); }, 2100);
         later(tick, 1000);
       }, hit ? hit.name : 'no answer'));
     }, '▲ rarer answers climb higher ▲', hints);
