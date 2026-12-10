@@ -157,6 +157,137 @@ window.BallinAudio = (() => {
     once();
     return () => { stop = true; clearTimeout(timer); try { out.gain.setTargetAtTime(0, ctx.currentTime, .3); } catch (e) {} };
   }
+  /* ---------- "Adiós, Míster": an original Cuban son instrumental for when the manager is sacked ----------
+     Everything below is synthesized and the melody is original (G major, I–IV–V guajira-son groove).
+     Nylon guitar (Karplus–Strong plucks), tumbao bass, bongos in martillo, maracas, 2-3 son clave, cowbell and a
+     small brass section in thirds, in a warm room. Form: intro (8 bars) → A → A (brass harmony) → B → A (full band) → ending. */
+  const SONG = (() => {
+    const CH = { G: { v: [55, 59, 62, 67], b: 43 }, C: { v: [55, 60, 64, 67], b: 36 }, D: { v: [54, 57, 62, 66], b: 38 }, Em: { v: [52, 55, 59, 64], b: 40 } };
+    // melody: [midi or 0 for rest, beats]; each row is one 4-beat bar
+    const A = [
+      [[0, .5], [71, .5], [74, 1], [71, .5], [74, .5], [79, 1]],
+      [[76, 1.5], [74, .5], [72, 1], [76, 1]],
+      [[78, .5], [76, .5], [74, 1], [69, 1], [72, 1]],
+      [[71, .5], [69, .5], [66, 1], [69, 2]],
+      [[0, .5], [74, .5], [79, 1], [78, .5], [76, .5], [74, 1]],
+      [[76, .5], [79, .5], [76, 1], [72, 1], [76, 1]],
+      [[74, 1.5], [72, .5], [69, 1], [66, 1]],
+      [[67, 3], [0, 1]]];
+    const B = [
+      [[71, 1], [76, 1], [79, 1.5], [78, .5]],
+      [[76, 1], [72, 1], [76, 2]],
+      [[78, 1], [81, 1], [78, 1], [74, 1]],
+      [[79, 2], [74, 1], [71, 1]],
+      [[76, .5], [78, .5], [79, 1], [83, 1], [79, 1]],
+      [[81, .5], [79, .5], [76, 1], [72, 2]],
+      [[74, 1], [76, .5], [78, .5], [81, 1], [78, 1]],
+      [[74, 3], [0, 1]]];
+    const AC = ['G', 'C', 'D', 'D', 'G', 'C', 'D', 'G'], BC = ['Em', 'C', 'D', 'G', 'Em', 'C', 'D', 'D'];
+    const bars = [];
+    const add = (chords, mel, o) => chords.forEach((c, i) => bars.push(Object.assign({ c, mel: mel ? mel[i] : null }, o)));
+    add(['G', 'C', 'D', 'G'], null, { intro: 1 });                        // guitar and percussion vamp
+    add(['G', 'C', 'D', 'G'], null, { intro: 1, riff: 1 });               // brass mambo stabs come in
+    add(AC, A, {});                                                      // A: solo trumpet
+    add(AC, A, { harm: 1, bell: 1 });                                    // A again, second trumpet a third below
+    add(BC, B, { harm: 1, bell: 1, hot: 1 });                            // B: the bridge climbs
+    add(AC, A, { harm: 1, bell: 1, hot: 1, riffEnd: 1 });                // A: full band
+    bars.push({ c: 'D', mel: [[74, .5], [74, .5], [0, .5], [74, .5], [0, 2]], harm: 1, bell: 1, hot: 1 });
+    bars.push({ c: 'D', mel: [[78, .5], [76, .5], [74, .5], [72, .5], [71, .5], [69, .5], [66, 1]], harm: 1, bell: 1, hot: 1, roll: 1 });
+    bars.push({ c: 'G', mel: [[79, 3.5], [0, .5]], harm: 1, end: 1 });
+    return { CH, bars };
+  })();
+  const ksCache = {};
+  function pluckBuf(n){   // Karplus–Strong nylon string, rendered once per note
+    if (ksCache[n]) return ksCache[n];
+    const sr = ctx.sampleRate, f = hz(n), N = Math.max(2, Math.round(sr / f)), len = Math.floor(sr * 1.6), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
+    const ring = new Float32Array(N); let prev = 0;
+    for (let i = 0; i < N; i++){ prev = prev * .5 + (Math.random() * 2 - 1) * .5; ring[i] = prev; }   // softened pluck = nylon, not steel
+    const decay = n > 64 ? .994 : .996;
+    for (let i = 0, p = 0; i < len; i++){ const q = (p + 1) % N, v = ring[p]; d[i] = v; ring[p] = decay * .5 * (v + ring[q]); p = q; }
+    return ksCache[n] = b;
+  }
+  function room(){   // small club reverb from a decaying noise impulse
+    const c = ctx.createConvolver(), sr = ctx.sampleRate, len = Math.floor(sr * 1.6), ir = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    c.buffer = ir; return c;
+  }
+  function lossSong(){
+    if (!ready()) return () => {};
+    const out = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), rv = room(), warm = ctx.createBiquadFilter();
+    warm.type = 'highshelf'; warm.frequency.value = 6000; warm.gain.value = -6;
+    out.gain.value = 1.1; dry.gain.value = 1; wet.gain.value = .32;
+    out.connect(warm); warm.connect(dry).connect(bus.music); warm.connect(rv).connect(wet).connect(bus.music);
+    const pan = v => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = v; p.connect(out); return p; };
+    const gtrO = pan(-.35), bassO = pan(0), percO = pan(.3), shakeO = pan(.55), brassO = pan(.05), bellO = pan(-.5);
+    const beat = 60 / 112;
+    const rnd = (a = .012) => (Math.random() - .5) * a;   // humanize: nobody in the band is a metronome
+
+    const guitar = (t, n, g = .22) => { const s = ctx.createBufferSource(), v = ctx.createGain(), lp = ctx.createBiquadFilter();
+      s.buffer = pluckBuf(n); lp.type = 'lowpass'; lp.frequency.value = 3200; v.gain.value = g; s.connect(lp).connect(v).connect(gtrO); s.start(t); s.stop(t + 1.6); };
+    const strum = (t, ns, g = .16) => ns.forEach((n, i) => guitar(t + i * .014, n, g));
+    const bass = (t, n, dur) => { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), v = ctx.createGain();
+      o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = o2.frequency.value = hz(n); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(260, t + .25);
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.42, t + .012); v.gain.setTargetAtTime(.22, t + .05, .15); v.gain.setTargetAtTime(0, t + dur * .92, .04);
+      o.connect(lp); o2.connect(lp); lp.connect(v).connect(bassO); o.start(t); o2.start(t); o.stop(t + dur + .3); o2.stop(t + dur + .3); };
+    const drum = (t, f, f2, dur, g) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur * .6);
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .003); v.gain.exponentialRampToValueAtTime(.0005, t + dur);
+      o.connect(v).connect(percO); o.start(t); o.stop(t + dur + .02);
+      hiss(percO, t, { dur: .025, peak: g * .25, f: 2500, q: .7 }); };   // skin slap
+    const bongo = (t, hi, open, g) => drum(t, hi ? (open ? 420 : 470) : (open ? 290 : 320), hi ? 360 : 240, open ? .22 : .09, g);
+    const maraca = (t, g) => hiss(shakeO, t, { dur: .055, peak: g, f: 6500, q: 1.2 });
+    const clave = t => { tone(percO, t, { f: 2500, type: 'sine', dur: .06, peak: .16 }); tone(percO, t, { f: 1250, type: 'triangle', dur: .04, peak: .05 }); };
+    const bell = (t, low, g = .07) => { const f = low ? 560 : 840, o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), v = ctx.createGain();
+      o.type = 'square'; o.frequency.value = f; bp.type = 'bandpass'; bp.frequency.value = f * 1.5; bp.Q.value = 3;
+      v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0005, t + .18); o.connect(bp).connect(v).connect(bellO); o.start(t); o.stop(t + .2); };
+    const horn = (t, n, dur, g = .09) => {   // one trumpet: detuned saws, a brassy filter that opens on the attack, late vibrato
+      const v = ctx.createGain(), lp = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain(), f = hz(n);
+      lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(f * 1.2, t); lp.frequency.linearRampToValueAtTime(f * 6, t + .05); lp.frequency.setTargetAtTime(f * 3.5, t + .08, .12);
+      vib.frequency.value = 5.3; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .006, t + Math.min(dur, .5));
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .035); v.gain.setTargetAtTime(g * .7, t + .06, .1); v.gain.setTargetAtTime(0, t + dur * .95, .035);
+      vib.connect(vg); [-7, 0, 6].forEach(dt => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .985, t); o.frequency.linearRampToValueAtTime(f, t + .04); o.detune.value = dt; vg.connect(o.frequency); o.connect(lp); o.start(t); o.stop(t + dur + .3); });
+      lp.connect(v).connect(brassO); vib.start(t); vib.stop(t + dur + .3); };
+    const SCALE = [55, 57, 59, 60, 62, 64, 66, 67, 69, 71, 72, 74, 76, 78, 79, 81, 83, 84];
+    const third = n => { const i = SCALE.indexOf(n); return i >= 2 ? SCALE[i - 2] : n - 4; };
+
+    function playBar(bar, t0, idx){
+      const ch = SONG.CH[bar.c], next = SONG.CH[(SONG.bars[idx + 1] || bar).c], B = beat;
+      if (bar.end){   // final hit: full strum, bass and brass chord, bongo flam, then let it ring
+        strum(t0, ch.v.concat([71, 74]), .2); bass(t0, ch.b, B * 3); bongo(t0, true, true, .3); bongo(t0 + .03, false, true, .3); maraca(t0, .12); clave(t0);
+        bar.mel.forEach(([n]) => { if (n){ horn(t0, n, B * 3.5, .1); horn(t0, third(n), B * 3.5, .08); horn(t0, 71, B * 3.5, .06); } });
+        return;
+      }
+      // guitar guajeo on the eighths, a full strum on beat 1
+      const pat = [3, 1, 2, 3, 0, 3, 2, 1];
+      strum(t0 + rnd(), ch.v, .13);
+      for (let e = 1; e < 8; e++) if (e !== 4 || bar.intro) guitar(t0 + e * B / 2 + rnd(), ch.v[pat[e]] + (e % 2 ? 0 : 12), e % 2 ? .2 : .14);
+      // tumbao: the fifth on the "and" of 2, the next chord's root anticipated on 4
+      if (idx % 4 === 0) bass(t0, ch.b, B * 1.4);
+      bass(t0 + B * 1.5 + rnd(.008), ch.b + 7, B * 1.5); bass(t0 + B * 3 + rnd(.008), next.b, B * 1.2);
+      // bongos (martillo), maracas, clave 2-3
+      for (let e = 0; e < 8; e++){ const tt = t0 + e * B / 2 + rnd(.008);
+        bongo(tt, e % 2 === 0, e === 6, e === 0 ? .32 : e % 2 ? .16 : .24);
+        maraca(tt, e % 2 ? .1 : .05); }
+      const side = idx % 2 === 0 ? [1, 2] : [0, 1.5, 3];
+      side.forEach(b => clave(t0 + b * B));
+      if (bar.bell) for (let b = 0; b < 4; b++){ bell(t0 + b * B, false, .06); if (bar.hot) bell(t0 + (b + .5) * B, true, .035); }
+      if (bar.roll) for (let k = 0; k < 8; k++) bongo(t0 + B * 2 + k * B / 4, k % 2 === 0, false, .14 + k * .02);
+      // brass
+      const stabs = (bar.riff || (bar.riffEnd && !bar.mel)) ? [[.5, .4], [1.5, .4], [3, .9]] : [];
+      stabs.forEach(([b, d]) => ch.v.slice(1).forEach(n => horn(t0 + b * B, n + 12, d * B, .05)));
+      if (bar.mel){ let b = 0; for (const [n, d] of bar.mel){ if (n){ horn(t0 + b * B + rnd(.01), n, d * B, .1); if (bar.harm) horn(t0 + b * B + rnd(.01), third(n), d * B, .065); } b += d; } }
+    }
+
+    let stop = false, i = 0, tNext = ctx.currentTime + .25;
+    if (bus.crowd) roar(-1);
+    const pump = () => {   // schedule a little ahead so the band never drifts or stutters
+      if (stop) return;
+      while (i < SONG.bars.length && tNext < ctx.currentTime + 1.2){ playBar(SONG.bars[i], tNext, i); tNext += beat * 4; i++; }
+      if (i < SONG.bars.length) timer = setTimeout(pump, 250);
+    };
+    let timer = 0; pump();
+    return () => { stop = true; clearTimeout(timer); try { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + .6); setTimeout(() => out.disconnect(), 900); } catch (e) {} };
+  }
   function ambience(){   // the odd whistle, clap run or horn, all far away
     if (!ready() || !crowdSrc) return;
     const t = ctx.currentTime, r = Math.random();
@@ -203,19 +334,27 @@ window.BallinAudio = (() => {
     Object.values(CLIPS).flat().forEach(n => fetch('sounds/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => ctx.decodeAudioData(a)).then(b => { buf[n] = b; }).catch(() => {}));
   }
   const COMMENTARY = false;   // announcer voice off
-  function clip(kind, fallback){
-    if (!COMMENTARY) return;
+  function clip(kind, fallback, force){
+    if (!COMMENTARY && !force) return;
     const names = CLIPS[kind].filter(n => buf[n]);
     if (!ready() || !names.length || vol.sfx <= 0){ if (fallback) fallback(); return; }
     const b = buf[names[Math.floor(Math.random() * names.length)]], src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
     src.buffer = b; g.gain.value = .75;                                       // clear over the crowd, but not overpowering
     src.connect(g).connect(bus.sfx); src.start(t);
+    return b.duration;
     for (const k of ['music', 'crowd']) if (bus[k]){ bus[k].gain.setTargetAtTime(vol[k] * vol[k] * .5, t, .06); bus[k].gain.setTargetAtTime(vol[k] * vol[k], t + b.duration + .1, .2); }
   }
   // touchdown calls: generic play-by-play lines (original wording, no real broadcast audio)
   const TD_CALLS = ['Touchdown!', 'Touchdown! Touchdown!', 'He is in! Touchdown!', 'Into the end zone. Touchdown!', 'Nobody is catching him. Touchdown!',
     'Six points! Touchdown!', 'Touchdown, Ballin!', 'Got in! Touchdown!', 'Pay dirt! Touchdown!', 'Down the sideline, he scores! Touchdown!'];
-  function tdCall(){ clip('td', () => say(TD_CALLS[Math.floor(Math.random() * TD_CALLS.length)], { anyVoice: true, pitch: .75 + Math.random() * .35, rate: 1 + Math.random() * .15 })); }
+  // the touchdown call is always on (the rest of the commentary stays off): the recorded announcer shouts it, then the stadium erupts.
+  // No browser-voice fallback here, so it never sounds robotic; if the clips haven't loaded yet, the crowd still goes up.
+  function tdCall(){
+    if (!ready()) return;
+    const d = clip('td', null, true);
+    roar(1.3, 4.5);                                                           // eruption as the call lands
+    if (d) setTimeout(() => roar(1, 3), Math.max(400, d * 1000 - 600));        // and a second wave as the call ends
+  }
   if (window.speechSynthesis) try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } catch (e) {}
   function roar(level = 1, dur = 2){   // swell the crowd: cheers for big plays, a groan when level < 0
     if (!ready()) return; const t = ctx.currentTime;
@@ -250,5 +389,5 @@ window.BallinAudio = (() => {
   };
   function sfx(name){ if (!ready() || !S[name]) return; S[name](); }
 
-  return { music, crowd, roar, sfx, setVol, get vol(){ return { ...vol }; }, unlock, say, chant, sackChant, tdCall, get state(){ return ctx ? ctx.state : 'off'; } };
+  return { music, crowd, roar, sfx, setVol, get vol(){ return { ...vol }; }, unlock, say, chant, sackChant, lossSong, tdCall, get state(){ return ctx ? ctx.state : 'off'; } };
 })();

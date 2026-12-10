@@ -74,18 +74,21 @@ function placeOf(q, hitName){
   return i < 0 ? null : { i, n: list.length, f: list.length > 1 ? i / (list.length - 1) : 1 };   // f: 0 = most common, 1 = rarest
 }
 const BANDS = [['common', 0, .07], ['cold', .07, .20], ['knower', .20, .50], ['student', .50, .85], ['world', .85, 1]];   // generous
+// You're the Manager is about 10 points more generous: World Class = rarest 25%, Big Play = next 35%, Good Pull = next 28%, Screen Pass = next 8%, Bad Footing = most common 4%
+const SOC_BANDS = [['common', 0, .04], ['cold', .04, .12], ['knower', .12, .40], ['student', .40, .75], ['world', .75, 1]];
+const bands = () => SOC ? SOC_BANDS : BANDS;
 function tierOf(q, hitName){
   const p = placeOf(q, hitName);
   if (!p) return TIERS.air;
   if (p.i === p.n - 1) return TIERS.one;                    // the single rarest answer: One Of A Kind
-  const b = BANDS.find(([, lo, hi]) => p.f < hi) || BANDS[BANDS.length - 1];
+  const B = bands(), b = B.find(([, lo, hi]) => p.f < hi) || B[B.length - 1];
   return TIERS[b[0]];
 }
 function yardsFor(q, hit){
   const t = tierOf(q, hit && hit.name), p = placeOf(q, hit && hit.name);
   if (t === TIERS.air) return -5;                           // sack
   if (t === TIERS.world || t === TIERS.one) return 35;      // World Class breaks a long one (One Of A Kind is a TD in the drive)
-  const [, lo, hi] = BANDS.find(b => b[0] === t.key), k = Math.min(1, Math.max(0, (p.f - lo) / (hi - lo)));
+  const [, lo, hi] = bands().find(b => b[0] === t.key), k = Math.min(1, Math.max(0, (p.f - lo) / (hi - lo)));
   const [a, b] = { common: [0, 2], cold: [3, 5], knower: [8, 11], student: [12, 18] }[t.key];
   return Math.round(a + (b - a) * k);                       // rarer inside the band = a few more yards
 }
@@ -349,6 +352,7 @@ function driveScreen(title, qs, base, onDone, opts = {}){
       call.className = 'call'; call.textContent = '';
       SND(t.key);
       const go = t === TIERS.one ? oneOfAKind(arena) : Promise.resolve();
+      if (t === TIERS.one && !SOC && window.BallinAudio) later(() => BallinAudio.tdCall(), 1500);   // One Of A Kind is a touchdown too: the announcer calls it as TOUCHDOWN flashes up
       go.then(() => field.play(res.from, res.to, t.key, () => {
         field.set({ los: d.ball, ltg: d.ltg, trail: d.trail.slice() });
         const ev = res.ev || (d.over === 'fg' || d.over === 'punt' ? d.over : yds < 0 ? 'sack' : null);
@@ -360,7 +364,7 @@ function driveScreen(title, qs, base, onDone, opts = {}){
           msg = left <= 11 ? 'SCORING CHANCE!' : left <= 25 ? 'THROUGH BALL!' : i === 0 && strong ? 'COUNTER ATTACK!' : gained > 0 ? 'GOOD PASS' : null; }
         if (ev === 'td') field.effect('td', 2600); else if (ev === 'first') field.effect('first'); else if (ev === 'fg') field.effect('fg', 1800);
         else if (['turnover', 'safety', 'sack'].includes(ev)) field.effect('bad');
-        if (ev === 'td' && t !== TIERS.one){ SND('td'); if (window.BallinAudio) setTimeout(() => BallinAudio.tdCall(), 350); }
+        if (ev === 'td' && t !== TIERS.one){ SND('td'); if (window.BallinAudio && !SOC) setTimeout(() => BallinAudio.tdCall(), 350); }   // football only: no TOUCHDOWN call on a soccer goal
         if (ev === 'td' && t !== TIERS.one && window.BallinSpike && !SOC) BallinSpike.show(arena);   // touchdown spike celebration (38 fps)
         if (ev === 'first') SND('first');
         else if (ev === 'fg') SND('first'); else if (ev === 'turnover' || ev === 'safety') SND('bad');
@@ -647,12 +651,12 @@ function sportMode(k){
     hud(drivePts(d));
     const icon = soc ? '⚽' : sp.icon, res = RESULT[d.over];
     const cp = copyBtn(`Ballin ${icon} ${soc ? "You're the Manager" : sp.name} · ${res} · ${drivePts(d)} pts\n${d.plays.map(p => tierOf(byId[p.id], p.hit).sq).join('')}`, 'Share result');
-    // didn't score in soccer: the manager's getting sacked, and the away end lets him know
+    // didn't score in soccer: the manager's getting sacked, and the band plays him out
     const sacked = soc && d.over !== 'td';
-    app.innerHTML = `<section class="band"><div class="col">${sacked ? '<div class="sacked" aria-label="Sacked"><b>SACKED</b><small>the away end has started singing…</small></div>' : ''}${driveSummary(title, d)}
+    app.innerHTML = `<section class="band"><div class="col">${sacked ? '<div class="sacked" aria-label="Sacked"><b>SACKED</b><small>the band strikes up a farewell…</small></div>' : ''}${driveSummary(title, d)}
       <div class="actions three"><button class="btn" data-go="sport-${k}">Play again</button><button class="btn ghost" data-go="yoursport">Pick a sport</button>${cp.html}</div></div></section>`;
     cp.bind();
-    if (sacked && window.BallinAudio){ const stop = BallinAudio.sackChant(); current.cleanup.push(stop); }
+    if (sacked && window.BallinAudio){ const stop = BallinAudio.lossSong(); current.cleanup.push(stop); }
   }, { soccer: soc });
 }
 
