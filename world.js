@@ -283,7 +283,7 @@ window.BallinWorld = (() => {
     const r0 = rnd(Math.floor(Math.random() * 1e6));
     const SPEC = { air: 1100, ft: 1000, layup: 1450, three: 1800, elite: 2200, world: 2700, one: 2800 };   // good answers climb slower so you can enjoy it
     const DIM = { air: 0, ft: .1, layup: .2, three: .35, elite: .88, world: .94, one: .97 };   // Elite Pull and up: near blackout with a spotlight on the ball, darker the rarer
-    const TRAIL = { ft: '#ffd23f', layup: '#46b3ff', three: '#3dff8b', elite: '#ff3a2a', world: '#fff1a8', one: '#ffffff' };
+    const TRAIL = { ft: '#efe3a6', layup: '#46b3ff', three: '#3dff8b', elite: '#ff3a2a', world: '#fff1a8', one: '#ffffff' };
     const GOLD = ['#ffd23f', '#ffffff', '#fff1a8'];
     const hist = [];
     const RIB = { layup: { c: '143,216,255', a: .85, w: 4, core: true }, three: { c: '61,255,139', a: .8, w: 5, core: true }, elite: { c: '255,58,42', a: .9, w: 6, core: true },
@@ -298,7 +298,7 @@ window.BallinWorld = (() => {
       const R = Math.random;
       if (kind === 'air'){ if (el < 60 && !emit.air){ emit.air = true; dust(x, wy, 16, 14); } return; }
       emit.air = false;
-      if (kind === 'ft'){ if (R() < .35) parts.push({ x: x + rr0() * 4, wy: wy + 8, vx: rr0() * .3, vy: .3, life: 400, c: '#ffd23f', s: 1 }); return; }
+      if (kind === 'ft'){ if (R() < .35) parts.push({ x: x + rr0() * 4, wy: wy + 8, vx: rr0() * .3, vy: .3, life: 400, c: '#efe3a6', s: 1 }); return; }
       if (kind === 'layup'){ if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 5, wy: wy + 10, vx: 0, vy: .9, life: 300, c: 'rgba(190,235,255,.8)', s: .8 }); return; }
       if (kind === 'three'){ parts.push({ x: x + rr0() * 6, wy: wy + 9, vx: rr0() * .5, vy: .4, life: 600, c: '#3dff8b', s: 1.4 });
         if (R() < .6) parts.push({ t: 'streak', x: x + rr0() * 8, wy: wy + 8, vx: rr0() * .2, vy: 1.2, life: 280, c: 'rgba(255,255,255,.85)', s: .7 });
@@ -317,7 +317,7 @@ window.BallinWorld = (() => {
       const n = { ft: 8, layup: 12, three: 16, elite: 26, world: 34, one: 60 }[kind] || 8;
       for (let i = 0; i < n; i++){ const a = i / n * 6.283, v = 1 + R() * (kind === 'one' ? 2.6 : 1.4);
         parts.push({ t: kind === 'world' || (kind === 'one' && i % 2) ? 'star' : 'dot', x, wy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: .97, life: 800,
-          c: kind === 'one' ? NEON[i % 6] : kind === 'world' ? GOLD[i % 3] : { ft: '#ffd23f', layup: '#8fd8ff', three: '#3dff8b', elite: '#ff3a2a' }[kind], s: kind === 'world' || kind === 'one' ? 2.4 : 1.6 }); }
+          c: kind === 'one' ? NEON[i % 6] : kind === 'world' ? GOLD[i % 3] : { ft: '#efe3a6', layup: '#8fd8ff', three: '#3dff8b', elite: '#ff3a2a' }[kind], s: kind === 'world' || kind === 'one' ? 2.4 : 1.6 }); }
       if (kind === 'three') bills(x, wy, 6);
       if (kind === 'one') bills(x, wy, 12);
     }
@@ -391,7 +391,7 @@ window.BallinWorld = (() => {
           g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke();
           if (rb.core){ g.strokeStyle = `rgba(255,255,255,${f * .6})`; g.lineWidth = rb.w * f * .35; g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke(); } }
         g.globalCompositeOperation = 'source-over'; }
-      if (kind === 'ft' && anim){ const el2 = nowT - anim.t0; for (let i = 0; i < 2; i++){ const kk = ((el2 / 520) + i * .5) % 1; g.globalAlpha = (1 - kk) * .9; g.strokeStyle = '#ffd23f'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Yb, 6 + kk * 22, 0, 6.3); g.stroke(); } g.globalAlpha = 1; }
+      if (kind === 'ft' && anim){ const el2 = nowT - anim.t0; for (let i = 0; i < 2; i++){ const kk = ((el2 / 520) + i * .5) % 1; g.globalAlpha = (1 - kk) * .9; g.strokeStyle = '#efe3a6'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Yb, 6 + kk * 22, 0, 6.3); g.stroke(); } g.globalAlpha = 1; }
       if (kind === 'one' && anim && !anim.landed){ const sh = 2.2; g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh); }
       const vx = X - lastX, vy = (wy - lastY); lastX = X; lastY = wy;
       const target = anim && !anim.landed && Math.hypot(vx, vy) > .15 ? Math.atan2(vx, -vy) : .45 + Math.sin(t / 1200) * .12;

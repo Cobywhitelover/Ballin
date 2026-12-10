@@ -59,14 +59,16 @@ function judge(q, text){
 
 // autofill: when what you've typed is close to (but not quite) a name on the list, offer that name with a question mark
 function suggest(q, text){
-  // nerfed per Max: only fixes spelling. You must have typed (nearly) the whole name, at most one typo past what is
-  // already accepted, and never from a last name or a partial name alone.
-  const t = norm(text || ''); if (t.length < 6 || judge(q, text)) return null;
+  // middle strength (Max): finishes a name once you've typed most of it (70%+, at most one slip), or fixes a
+  // misspelled full name; never from a last name alone or a short start of a name
+  const t = norm(text || ''); if (t.length < 5 || judge(q, text)) return null;
   let best = null, bd = 99;
   for (const a of scored(q)) for (const k of a.keys){
-    if (Math.abs(t.length - k.length) > 1) continue;
-    const tol = k.length >= 8 ? 2 : k.length >= 5 ? 1 : 0, d = lev(t, k);
-    if (d <= tol + 1 && d <= k.length * .2 && d < bd){ bd = d; best = a; }
+    if (k.length < 6) continue;
+    let d = 99;
+    if (t.length >= Math.ceil(k.length * .7) && t.length < k.length) d = lev(t, k.slice(0, t.length)) + .5;   // finishing a name
+    if (Math.abs(t.length - k.length) <= 2) d = Math.min(d, lev(t, k));                                    // fixing a spelling
+    if (d <= Math.max(1.5, Math.round(k.length * .2)) && d < bd){ bd = d; best = a; }
   }
   return best;
 }
@@ -177,11 +179,11 @@ function dayQuestions(d){
     if (out.includes(q) || topics.has(topicOf(q))) q = shuffle(STATIC, rng(d * 31 + k)).find(x => !out.includes(x) && !topics.has(topicOf(x)));
     out.push(q); topics.add(topicOf(q));
   }
-  const r = rng(d * 977 + 3);
+  const r = rng(d * 977 + 3), hk = rng(d * 131 + 7);
   // from Ballin #345 on, two of the seven are roster questions (earlier dailies keep the mix they were played with)
   if (d >= 344 && ROSTER.length){ const keep = out.splice(0, 3); out.length = 0; topics.clear(); keep.forEach(q => { out.push(q); topics.add(topicOf(q)); });
-    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !topics.has(topicOf(q)) && (d < 344 || isRecent(q))){ out.push(q); topics.add(topicOf(q)); n++; } } }
-  for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || isRecent(q))){ out.push(q); topics.add(topicOf(q)); } }
+    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); n++; } } }
+  for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); } }
   return shuffle(out, r);
 }
 const dateLabel = d => new Date(EPOCH + d * 864e5).toLocaleDateString(undefined, { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' });
@@ -575,6 +577,8 @@ const SPORTS = {
 // and any topic used in the previous drive, so the next drive isn't just a reshuffle
 // year span a question covers, from its id ("g:nbamvp:1990-2005", "r:pistons:2021-2026"); all-time = everything
 // a year-range question counts as current when it reaches 2018 or later and is centred on 2008 or later; no-range questions count too
+// hockey is kept to about 5% of questions (Max); the space goes to everything else
+const HOCKEY_SHARE = .04, HOCKEY_SKIP = .97;
 const isRecent = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); if (!m) return !/\b(19[0-9]{2})\b/.test(q.prompt); return +m[2] >= 2018 && (+m[1] + +m[2]) / 2 >= 2008; };
 const spanOf = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); return m ? [+m[1], +m[2]] : [-1e9, 1e9]; };
 function unlimitedQs(){
@@ -606,9 +610,10 @@ function unlimitedQs(){
   plan.push(r7 < .07 ? 'ufc' : r7 < .17 ? 'stadium' : r7 < .40 ? 'trivia' : r7 < .55 ? 'misc' : r7 < .75 ? 'mates' : 'hand');
   const picked = [], tp = new Set();
   const takeOne = k => {
+    const wantH = R() < HOCKEY_SHARE;   // about 1 slot in 20 is hockey, the rest never are
     for (const q of shuffle(pool(k), R)){
       if (tp.has(topicOf(q))) continue;
-      if (q.sport === 'Hockey' && R() < .8) continue; 
+      if ((q.sport === 'Hockey') !== wantH) continue; 
       if (!isRecent(q) && R() < .9) continue;   // year-range questions lean recent (Max)
 
       if (q.kind === 'nation' && R() < (socObscure(q) ? .95 : .7)) continue;   // country-squad questions: rarely     // hockey comes up less often
