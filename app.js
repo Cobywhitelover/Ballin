@@ -180,8 +180,8 @@ function dayQuestions(d){
   const r = rng(d * 977 + 3);
   // from Ballin #345 on, two of the seven are roster questions (earlier dailies keep the mix they were played with)
   if (d >= 344 && ROSTER.length){ const keep = out.splice(0, 3); out.length = 0; topics.clear(); keep.forEach(q => { out.push(q); topics.add(topicOf(q)); });
-    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !topics.has(topicOf(q))){ out.push(q); topics.add(topicOf(q)); n++; } } }
-  for (const q of shuffle(GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q))){ out.push(q); topics.add(topicOf(q)); } }
+    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !topics.has(topicOf(q)) && (d < 344 || isRecent(q))){ out.push(q); topics.add(topicOf(q)); n++; } } }
+  for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || isRecent(q))){ out.push(q); topics.add(topicOf(q)); } }
   return shuffle(out, r);
 }
 const dateLabel = d => new Date(EPOCH + d * 864e5).toLocaleDateString(undefined, { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' });
@@ -574,6 +574,8 @@ const SPORTS = {
 // unlimited: brand-new questions every drive. Skips anything asked before on this device, today's daily,
 // and any topic used in the previous drive, so the next drive isn't just a reshuffle
 // year span a question covers, from its id ("g:nbamvp:1990-2005", "r:pistons:2021-2026"); all-time = everything
+// a year-range question counts as current when it reaches 2018 or later and is centred on 2008 or later; no-range questions count too
+const isRecent = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); if (!m) return !/\b(19[0-9]{2})\b/.test(q.prompt); return +m[2] >= 2018 && (+m[1] + +m[2]) / 2 >= 2008; };
 const spanOf = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); return m ? [+m[1], +m[2]] : [-1e9, 1e9]; };
 function unlimitedQs(){
   const key = 'seen:unl', daily = new Set(dayQuestions(dayNum()).map(q => q.id));
@@ -607,7 +609,7 @@ function unlimitedQs(){
     for (const q of shuffle(pool(k), R)){
       if (tp.has(topicOf(q))) continue;
       if (q.sport === 'Hockey' && R() < .8) continue; 
-      { const [a, e] = spanOf(q); if (e > 0 && e < 1e9){ const mid = (a + e) / 2; if (R() < (e < 2005 ? .85 : mid < 1998 ? .75 : mid < 2008 ? .35 : 0)) continue; } }   // year-range questions lean recent (Max)
+      if (!isRecent(q) && R() < .9) continue;   // year-range questions lean recent (Max)
 
       if (q.kind === 'nation' && R() < (socObscure(q) ? .95 : .7)) continue;   // country-squad questions: rarely     // hockey comes up less often
       picked.push(q); tp.add(topicOf(q)); note(q); return true;
