@@ -421,6 +421,12 @@ window.BallinAudio = (() => {
     air(){ const t = ctx.currentTime; tone(bus.sfx, t, { f: 196, f2: 98, dur: .5, peak: .2, type: 'sawtooth' }); hiss(bus.sfx, t, { dur: .35, peak: .4, f: 300, q: .5 }); roar(-1); },
     common(){ const t = ctx.currentTime; hiss(bus.sfx, t, { dur: .25, peak: .35, f: 400, f2: 150, q: .6 }); tone(bus.sfx, t, { f: 130, f2: 70, dur: .2, peak: .25, type: 'sine' }); },
     cold(){ const t = ctx.currentTime; hiss(bus.sfx, t, { dur: .25, peak: .2, f: 2500, f2: 5000, q: .5 }); tone(bus.sfx, t + .05, { f: 660, f2: 990, dur: .12, peak: .1 }); },
+    // a rising whoosh + climbing arpeggio while the ball goes up; lvl 0-4, better answers sound bigger
+    rise(ms, lvl){ const t = ctx.currentTime, d = Math.max(.3, (ms || 1000) / 1000), L = lvl || 0;
+      tone(bus.sfx, t, { f: 140, f2: 140 * (2.2 + L * .7), dur: d, a: d * .6, peak: .035 + L * .012, type: 'sawtooth' });
+      hiss(bus.sfx, t, { dur: d, peak: .05 + L * .025, f: 500, f2: 2600 + L * 1400, q: .7 });
+      const steps = Math.round(d * (6 + L * 2)), base = [60, 62, 64, 67, 69, 72];
+      for (let i = 0; i < steps; i++) tone(bus.sfx, t + i * d / steps, { f: hz(base[i % 6] + 12 * Math.floor(i / 6) + (L > 2 ? 5 : 0)), dur: .09, peak: .035 + .02 * (i / steps) * (1 + L * .4) }); },
     knower(){ const t = ctx.currentTime; hiss(bus.sfx, t, { dur: .3, peak: .2, f: 1800, f2: 4500, q: .6 }); [72, 76, 79].forEach((n, i) => tone(bus.sfx, t + .3 + i * .07, { f: hz(n), dur: .14, peak: .12 })); roar(.4, 1.4); },
     student(){ const t = ctx.currentTime; hiss(bus.sfx, t, { dur: .9, peak: .18, f: 1500, f2: 6000, q: .5 }); [72, 76, 79, 84].forEach((n, i) => tone(bus.sfx, t + .55 + i * .08, { f: hz(n), dur: .18, peak: .13 })); roar(.7, 1.8); },
     world(){ const t = ctx.currentTime; hiss(bus.sfx, t, { dur: 1, peak: .2, f: 1200, f2: 7000, q: .5 }); tone(bus.sfx, t + 1, { f: 60, f2: 40, dur: .6, peak: .4, type: 'sine' });
@@ -436,5 +442,6 @@ window.BallinAudio = (() => {
   };
   function sfx(name){ if (!ready() || !S[name]) return; S[name](); }
 
-  return { music, crowd, roar, sfx, setVol, get vol(){ return { ...vol }; }, unlock, say, chant, sackChant, lossSong, tdCall, buzzer, swish, heaveSong, get state(){ return ctx ? ctx.state : 'off'; } };
+  const rise = (ms, lvl) => { if (ready()) S.rise(ms, lvl); };
+  return { music, crowd, roar, sfx, rise, setVol, get vol(){ return { ...vol }; }, unlock, say, chant, sackChant, lossSong, tdCall, buzzer, swish, heaveSong, get state(){ return ctx ? ctx.state : 'off'; } };
 })();
