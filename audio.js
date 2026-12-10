@@ -326,7 +326,8 @@ window.BallinAudio = (() => {
   }
   /* ---------- recorded announcer clips (sounds/*.mp3) ----------
      Made for Ballin with Kokoro, an open text-to-speech model (Apache 2.0), in an excited play-by-play style:
-     a quick lead-in, then the big call pitched up and held, with broadcast EQ and stadium echo. Original wording; no real broadcast audio. If a clip can't load, the browser's own voice says the line instead. */
+     a quick lead-in, then the big call held. The touchdown calls are pitched down to a deep male voice and run through a
+     high-school stadium PA (horn-speaker EQ, a little drive, slapback echo off the bleachers). Original wording; no real broadcast audio. If a clip can't load, the browser's own voice says the line instead. */
   const CLIPS = { td: ['td1', 'td2', 'td3', 'td4', 'td5', 'td6', 'td7', 'td8'], ohyes: ['ohyes'], unbelievable: ['unbelievable'] }, buf = {};
   let clipsLoading = false;
   function loadClips(){

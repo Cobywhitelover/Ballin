@@ -166,7 +166,7 @@ function countdown(){ const ms = EPOCH + (dayNum() + 1) * 864e5 - Date.now(); co
 function askQuestion(mount, q, onAnswer){
   mount.innerHTML = `<span class="tag">${esc(q.sport)}</span><h2 class="q">${esc(q.prompt)}</h2>
     <div class="clock"><div class="timer"><i id="tb"></i></div><b id="secs">${SECONDS}</b></div>
-    <form class="ans" id="f"><input id="in" autocomplete="off" autocapitalize="words" placeholder="Rarest answer wins…" aria-label="Your answer"><button class="btn">Snap</button></form>
+    <form class="ans" id="f"><input id="in" autocomplete="off" autocapitalize="words" placeholder="Rarest answer wins…" aria-label="Your answer"><button class="btn">${SOC ? 'Kick' : 'Snap'}</button></form>
     <div class="msg" id="msg" aria-live="polite"></div><div class="misses" id="miss"></div>`;
   const inp = mount.querySelector('#in'), msg = mount.querySelector('#msg'), missEl = mount.querySelector('#miss');
   const tb = mount.querySelector('#tb'), secs = mount.querySelector('#secs');
@@ -224,7 +224,7 @@ function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yard
     <p class="qhint">${hint}</p><div class="msg" id="msg" aria-live="polite"></div><div class="misses" id="miss"></div>`;
   bar.innerHTML = `<div class="ring" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" class="rb"/><circle cx="30" cy="30" r="26" class="rf" id="rf" stroke-dasharray="${RING}"/></svg><b id="secs">${SECONDS}</b></div>
     <input id="in" autocomplete="off" autocapitalize="words" placeholder="type one answer…" aria-label="Your answer">
-    <button type="button" class="pass hintb" id="hintb" title="Show part of a deep-cut answer (1 per drive)" ${hints.left > 0 ? '' : 'disabled'}>HINT<small>${hints.left}</small></button><button type="button" class="pass idkb" id="idkb" title="Don't know it? Give up this play (counts as no answer)">IDK</button><button class="btn snap">SNAP</button>`;
+    <button type="button" class="pass hintb" id="hintb" title="Show part of a deep-cut answer (1 per drive)" ${hints.left > 0 ? '' : 'disabled'}>HINT<small>${hints.left}</small></button><button type="button" class="pass idkb" id="idkb" title="Don't know it? Give up this play (counts as no answer)">IDK</button><button class="btn snap">${SOC ? 'KICK' : 'SNAP'}</button>`;
   const inp = bar.querySelector('#in'), msg = qb.querySelector('#msg'), missEl = qb.querySelector('#miss');
   const rf = bar.querySelector('#rf'), secs = bar.querySelector('#secs'), ring = bar.querySelector('.ring');
   if (matchMedia('(pointer:fine)').matches) inp.focus();
