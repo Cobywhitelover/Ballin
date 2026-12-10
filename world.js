@@ -285,13 +285,49 @@ window.BallinWorld = (() => {
     const DIM = { air: 0, ft: .1, layup: .2, three: .35, elite: .88, world: .94, one: .97 };   // Elite Pull and up: near blackout with a spotlight on the ball, darker the rarer
     const TRAIL = { ft: '#ffd23f', layup: '#46b3ff', three: '#3dff8b', elite: '#ff3a2a', world: '#fff1a8', one: '#ffffff' };
     const GOLD = ['#ffd23f', '#ffffff', '#fff1a8'];
+    const hist = [];
+    const RIB = { layup: { c: '143,216,255', a: .85, w: 4, core: true }, three: { c: '61,255,139', a: .8, w: 5, core: true }, elite: { c: '255,58,42', a: .9, w: 6, core: true },
+      world: { c: '255,210,63', a: .85, w: 6, core: true }, one: { rainbow: true, w: 8 } };
+    const rr0 = () => Math.random() - .5;
+    function star(x, y, r, c, rot){ g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = c; g.beginPath();
+      for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, rad = i % 2 ? r * .38 : r; g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } g.closePath(); g.fill(); g.restore(); }
+    function dust(x, wy, n, spread){ for (let i = 0; i < n; i++) parts.push({ t: 'dust', x: x + rr0() * spread, wy: wy + 6 + rr0() * 4, vx: rr0() * 1.2, vy: -Math.random() * .5, drag: .94, life: 900 + Math.random() * 500, s: 2 + Math.random() * 2.5, c: ['#8f8778', '#a89f8e', '#6f685c'][i % 3] }); }
+    function bills(x, wy, n){ for (let i = 0; i < n; i++){ const d = Math.random() < .5 ? -1 : 1; parts.push({ t: 'bill', x, wy, vx: d * (.8 + Math.random() * 1.4), vy: -.4 + rr0() * .8, g: .03, drag: .985, vr: rr0() * .3, life: 1200 }); } }
+    // what streams off the ball on the way up, per tier
+    function emit(kind, x, wy, k, el){
+      const R = Math.random;
+      if (kind === 'air'){ if (el < 60 && !emit.air){ emit.air = true; dust(x, wy, 16, 14); } return; }
+      emit.air = false;
+      if (kind === 'ft'){ if (R() < .35) parts.push({ x: x + rr0() * 4, wy: wy + 8, vx: rr0() * .3, vy: .3, life: 400, c: '#ffd23f', s: 1 }); return; }
+      if (kind === 'layup'){ if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 5, wy: wy + 10, vx: 0, vy: .9, life: 300, c: 'rgba(190,235,255,.8)', s: .8 }); return; }
+      if (kind === 'three'){ parts.push({ x: x + rr0() * 6, wy: wy + 9, vx: rr0() * .5, vy: .4, life: 600, c: '#3dff8b', s: 1.4 });
+        if (R() < .6) parts.push({ t: 'streak', x: x + rr0() * 8, wy: wy + 8, vx: rr0() * .2, vy: 1.2, life: 280, c: 'rgba(255,255,255,.85)', s: .7 });
+        if (R() < .09) bills(x, wy + 4, 1); return; }
+      if (kind === 'elite'){ for (let i = 0; i < 3; i++) parts.push({ x: x + rr0() * 5, wy: wy + 10, vx: rr0() * 1.2, vy: .8 + R() * 1.2, life: 450, c: ['#ff3a2a', '#ff7a1a', '#ffd23f'][i], s: 2 });
+        if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 10, wy: wy + 6, vx: rr0() * .3, vy: 2, life: 220, c: 'rgba(255,120,90,.9)', s: 1 }); return; }
+      if (kind === 'world'){ for (let i = 0; i < 2; i++) parts.push({ t: 'star', x: x + rr0() * 10, wy: wy + 8 + rr0() * 4, vx: rr0() * .8, vy: .3 + R() * .5, life: 900, c: GOLD[Math.floor(R() * 3)], s: 1.6 + R() * 1.8 }); return; }
+      if (kind === 'one'){ for (let i = 0; i < 3; i++) parts.push({ t: R() < .5 ? 'star' : 'dot', x: x + rr0() * 14, wy: wy + 8 + rr0() * 6, vx: rr0() * 2.4, vy: rr0() * 1.6 + .4, life: 1000, c: NEON[Math.floor(R() * 6)], s: 1.4 + R() * 2 });
+        if (R() < .12) bills(x, wy, 1);
+        if (R() < .5) parts.push({ t: 'streak', x: R() * bw, wy: wy - 40 + R() * 80, vx: 0, vy: 2.4, life: 260, c: `hsla(${R() * 360},100%,70%,.8)`, s: 1 }); }
+    }
+    // what bursts out where the ball lands, per tier
+    function land(kind, x, wy){
+      const R = Math.random;
+      if (kind === 'air'){ dust(x, wy, 22, 18); return; }
+      const n = { ft: 8, layup: 12, three: 16, elite: 26, world: 34, one: 60 }[kind] || 8;
+      for (let i = 0; i < n; i++){ const a = i / n * 6.283, v = 1 + R() * (kind === 'one' ? 2.6 : 1.4);
+        parts.push({ t: kind === 'world' || (kind === 'one' && i % 2) ? 'star' : 'dot', x, wy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: .97, life: 800,
+          c: kind === 'one' ? NEON[i % 6] : kind === 'world' ? GOLD[i % 3] : { ft: '#ffd23f', layup: '#8fd8ff', three: '#3dff8b', elite: '#ff3a2a' }[kind], s: kind === 'world' || kind === 'one' ? 2.4 : 1.6 }); }
+      if (kind === 'three') bills(x, wy, 6);
+      if (kind === 'one') bills(x, wy, 12);
+    }
     let lastX = 0, lastY = 0, ang = 0;
     function draw(nowT){
       const dt = Math.min(50, nowT - last); last = nowT; const t = nowT;
       let sq = 0, ox = 0, tint = null, extraY = 0, dimA = 0; const kind = anim && anim.kind;
       spin += dt / (anim ? 70 : 600);
       if (anim){
-        const el = nowT - anim.t0, k = Math.min(1, el / anim.d), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, span = anim.to - anim.from;
+        const el = nowT - anim.t0, k = Math.min(1, el / anim.d), e = kind === 'elite' || kind === 'world' || kind === 'one' ? 1 - Math.pow(1 - Math.pow(k, 2.2), 1.6) : k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, span = anim.to - anim.from;
         shown = anim.from + span * e;
         if (kind === 'air'){ extraY = -Math.sin(Math.min(1, k * 1.4) * Math.PI) * 30; ox = Math.sin(k * 25) * 3 * (1 - k); if (k > .7) sq = Math.sin((k - .7) / .3 * Math.PI) * .8; }
         else if (kind === 'layup'){ ox = Math.sin(k * Math.PI * 4) * 5 * (1 - k); extraY = -Math.sin(k * Math.PI) * 10; }
@@ -301,13 +337,10 @@ window.BallinWorld = (() => {
         else if (kind === 'ft') extraY = -Math.sin(k * Math.PI) * 6;
         // the better the answer, the darker the world gets on the way up; it lifts once the ball lands
         dimA = (DIM[kind] || 0) * (k < 1 ? Math.min(1, k / (DIM[kind] >= .85 ? .45 : .85)) : Math.max(0, 1 - (el - anim.d) / 450));
-        if (k < 1 && kind !== 'air' && TRAIL[kind]) for (let i = 0; i < (kind === 'world' || kind === 'one' ? 4 : kind === 'elite' ? 3 : 1); i++)
-          parts.push({ x: bw / 2 + ox + (Math.random() - .5) * 6, wy: yOf(shown) + extraY + 8 + (Math.random() - .5) * 6, vx: (Math.random() - .5) * .6, vy: .2 + Math.random() * .4, life: kind === 'elite' ? 500 : 700,
-            c: kind === 'one' ? NEON[Math.floor(Math.random() * 6)] : kind === 'world' ? GOLD[Math.floor(Math.random() * 3)] : kind === 'elite' ? ['#ff3a2a', '#ff9f1c', '#ffd23f'][Math.floor(Math.random() * 3)] : TRAIL[kind], s: kind === 'elite' ? 2.4 : 1.4 });
+        if (k < 1) emit(kind, bw / 2 + ox, yOf(shown) + extraY, k, el);
         if (k >= 1 && !anim.landed){ anim.landed = true; shown = anim.to;
           const bl = { three: 0, elite: 1, world: 2, one: 3 }[kind]; if (bl !== undefined && window.BallinAudio && BallinAudio.boom) BallinAudio.boom(bl);
-          const n = { air: 6, ft: 10, layup: 14, three: 20, elite: 28, world: 44, one: 50 }[kind] || 10;
-          for (let i = 0; i < n; i++){ const a = i / n * 6.283; parts.push({ x: bw / 2 + bx, wy: yOf(anim.to), vx: Math.cos(a) * (1 + Math.random()), vy: Math.sin(a) * (1 + Math.random()), life: 700, c: kind === 'air' ? '#a8a4c0' : TRAIL[kind] || '#fff', s: 1.6 }); }
+          land(kind, bw / 2 + bx, yOf(anim.to));
           if (kind === 'three' || kind === 'elite' || kind === 'world' || kind === 'one') fx = { kind: kind === 'three' ? 'ring' : kind, t0: nowT, ms: kind === 'world' || kind === 'one' ? 1600 : 900 }; }
         if (el >= anim.d + anim.hold){ const cb = anim.done; anim = null; cb && cb(); }
       } else shown += (pts - shown) * .15;
@@ -340,10 +373,26 @@ window.BallinWorld = (() => {
         g.globalCompositeOperation = 'source-over'; }
       parts = parts.filter(p => (p.life -= dt) > 0);
       g.globalCompositeOperation = 'lighter';
-      for (const p of parts){ p.x += p.vx * dt / 16; p.wy += p.vy * dt / 16; g.globalAlpha = Math.min(1, p.life / 300); circ(p.x, sy(p.wy), p.s, p.c); } g.globalAlpha = 1;
-      g.globalCompositeOperation = 'source-over';
+      for (const p of parts){ p.x += p.vx * dt / 16; p.wy += p.vy * dt / 16; if (p.g) p.vy += p.g * dt / 16; if (p.drag) { p.vx *= p.drag; p.vy *= p.drag; }
+        const a = Math.min(1, p.life / 300), Y = sy(p.wy); g.globalAlpha = a;
+        if (p.t === 'dust'){ g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * .55; p.s += .045 * dt / 16; circ(p.x, Y, p.s, p.c); g.globalCompositeOperation = 'lighter'; }
+        else if (p.t === 'star') star(p.x, Y, p.s, p.c, (p.rot = (p.rot || 0) + .08));
+        else if (p.t === 'bill'){ g.globalCompositeOperation = 'source-over'; p.rot = (p.rot || 0) + p.vr; g.save(); g.translate(p.x, Y); g.rotate(p.rot); g.scale(1, Math.cos(p.rot * 2.3)); g.fillStyle = '#2f9e4a'; g.fillRect(-4, -2, 8, 4); g.fillStyle = '#bff5c8'; g.fillRect(-3, -1.2, 6, 2.4); g.fillStyle = '#1d6b30'; g.fillRect(-1, -1.2, 2, 2.4); g.restore(); g.globalCompositeOperation = 'lighter'; }
+        else if (p.t === 'streak'){ g.strokeStyle = p.c; g.lineWidth = p.s; g.beginPath(); g.moveTo(p.x, Y); g.lineTo(p.x - p.vx * 4, Y - p.vy * 4); g.stroke(); }
+        else circ(p.x, Y, p.s, p.c); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // the football: nose points where it is going, idle it hovers at a tilt
       const X = bw / 2 + bx, Yb = sy(wy), R = kind === 'world' || kind === 'one' ? 7.5 : 6.5;
+      if (anim && !anim.landed){ hist.push([X, wy]); if (hist.length > 46) hist.shift(); } else if (hist.length) hist.splice(0, Math.max(1, hist.length >> 3));
+      if (hist.length > 2 && RIB[kind]){   // the trail ribbon behind the ball
+        const rb = RIB[kind]; g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        for (let i = 1; i < hist.length; i++){ const f = i / hist.length, [x0, y0] = hist[i - 1], [x1, y1] = hist[i];
+          g.strokeStyle = rb.rainbow ? `hsla(${(t / 4 + i * 14) % 360},100%,62%,${f * .9})` : `rgba(${rb.c},${f * rb.a})`; g.lineWidth = rb.w * f + .5;
+          g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke();
+          if (rb.core){ g.strokeStyle = `rgba(255,255,255,${f * .6})`; g.lineWidth = rb.w * f * .35; g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke(); } }
+        g.globalCompositeOperation = 'source-over'; }
+      if (kind === 'ft' && anim){ const el2 = nowT - anim.t0; for (let i = 0; i < 2; i++){ const kk = ((el2 / 520) + i * .5) % 1; g.globalAlpha = (1 - kk) * .9; g.strokeStyle = '#ffd23f'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Yb, 6 + kk * 22, 0, 6.3); g.stroke(); } g.globalAlpha = 1; }
+      if (kind === 'one' && anim && !anim.landed){ const sh = 2.2; g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh); }
       const vx = X - lastX, vy = (wy - lastY); lastX = X; lastY = wy;
       const target = anim && !anim.landed && Math.hypot(vx, vy) > .15 ? Math.atan2(vx, -vy) : .45 + Math.sin(t / 1200) * .12;
       ang += (target - ang) * .2;
@@ -363,7 +412,7 @@ window.BallinWorld = (() => {
       // the tracker follows the ball
       strip.style.transform = `translateY(${-camTop * K}px)`;
       now.style.top = (wy * K) + 'px'; now.textContent = Math.round(shown) + ' pts';
-      if (!tag.hidden){ tag.style.left = (X * K) + 'px'; tag.style.top = ((Yb + R * 2.2 + 4) * K) + 'px'; }
+      if (!tag.hidden){ tag.style.left = (X * K) + 'px'; tag.style.top = ((Yb - R * 1.9 - 4) * K) + 'px'; }
     }
     const loop = nowT => { if (!alive) return; draw(nowT); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
@@ -372,8 +421,8 @@ window.BallinWorld = (() => {
     return {
       set(p){ pts = p; if (!anim){ shown = p; camTop = Math.max(0, Math.min(TOPW - BH, yOf(p) - BH * .72)); } },
       play(from, to, kind, done, label){
-        if (label){ tag.textContent = label; tag.className = 'btag k-' + kind; tag.hidden = false; } else tag.hidden = true;
-        pts = to; const fast = reduced();
+        if (label){ tag.textContent = '\u201C' + label + '\u201D'; tag.className = 'btag k-' + kind; tag.hidden = false; } else tag.hidden = true;
+        pts = to; const fast = reduced(); hist.length = 0;
         anim = { from, to, kind, t0: performance.now(), d: fast ? 1 : SPEC[kind] || 1000, hold: fast ? 200 : kind === 'world' || kind === 'one' ? 1100 : 600, done, dir: r0() < .5 ? -1 : 1, landed: false };
         if ((kind === 'world' || kind === 'one') && !fast) setTimeout(() => kind === 'one' ? flash('ONE OF', 'A KIND') : flash('WORLD', 'CLASS'), anim.d * .6);
         const lvl = { ft: 0, layup: 1, three: 2, elite: 3, world: 4, one: 4 }[kind];
