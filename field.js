@@ -1,4 +1,4 @@
-// Ballin drive field: a vertical retro pixel football field. You drive UP the screen toward their end zone.
+// Ballin drive field. Football: a first-person quarterback's view downfield (makePOV). Soccer: a vertical retro pixel pitch.
 // The camera follows the ball down the yard lines; every answer tier has its own play animation.
 // Yards are measured 0 (your goal line) → 100 (their goal line).
 window.BallinField = (() => {
@@ -90,7 +90,188 @@ window.BallinField = (() => {
     t.fillStyle = '#07040f'; t.fillRect(23, 0, 2, 36);                           // aisle
   })();
 
+  /* ---------- football: quarterback's-eye view ----------
+     A first-person pixel view from behind the line of scrimmage, looking downfield at their end zone, as wide as the screen.
+     Real pinhole perspective: the grass, yard lines, hashes and numbers converge to a horizon under a night-time stadium.
+     Your linemen stand in front of you, the defense waits downfield, and every answer is a throw from your hands. */
+  function makePOV(canvas, overlay){
+    const out = canvas.getContext('2d'), buf = document.createElement('canvas'), g = buf.getContext('2d');
+    const CH = 2.4, BACK = 9, HALF = 26.67;     // buffer height, eye height (yards), QB depth behind the line, half field width
+    let BH = 180, bw = 320, HZ = 64, FV = 120, cx = 160, sky = null;
+    function fit(){
+      const cw = canvas.clientWidth || 1280, ch = canvas.clientHeight || 720;
+      if (180 * cw / ch >= 160){ BH = 180; bw = Math.round(BH * cw / ch); } else { bw = 160; BH = Math.round(160 * ch / cw); }   // phones: taller buffer, no stretching
+      cx = bw / 2; HZ = Math.round(BH * (BH > 200 ? .4 : .36)); FV = (BH - HZ) * 3.2 / CH;
+      buf.width = bw; buf.height = BH; canvas.width = bw * SCALE; canvas.height = BH * SCALE; out.imageSmoothingEnabled = false;
+      sky = backdrop();
+    }
+    // sky, stands, light towers: drawn once per size
+    function backdrop(){
+      const c = document.createElement('canvas'); c.width = bw; c.height = HZ + 2; const b = c.getContext('2d'), r = rnd(21);
+      const gr = b.createLinearGradient(0, 0, 0, HZ); gr.addColorStop(0, '#060418'); gr.addColorStop(.6, '#1a0f3d'); gr.addColorStop(1, '#3a1d63'); b.fillStyle = gr; b.fillRect(0, 0, bw, HZ + 2);
+      for (let i = 0; i < bw / 6; i++){ b.fillStyle = r() < .5 ? '#ffffff' : '#9fd8ff'; b.globalAlpha = .3 + r() * .5; b.fillRect(Math.floor(r() * bw), Math.floor(r() * HZ * .45), 1, 1); } b.globalAlpha = 1;
+      // the far stands: a sloped bowl of fans, higher at the sides
+      const top = x => HZ - 12 - Math.round(Math.pow(Math.abs(x - cx) / cx, 1.6) * 26);
+      for (let x = 0; x < bw; x++){ const t = top(x); b.fillStyle = '#120a2a'; b.fillRect(x, t, 1, HZ - t);
+        for (let y = t + 1; y < HZ - 2; y += 2) if (r() < .55){ b.fillStyle = ['#ff2e88', '#29e7ff', '#ffd23f', '#f4f0ff', '#7b5cff', '#3a2a6e', '#c8102e'][Math.floor(r() * 7)]; b.fillRect(x, y, 1, 1); } }
+      b.fillStyle = '#05030e'; b.fillRect(0, HZ - 3, bw, 3);                                  // front wall
+      for (let x = 0; x < bw; x += 10){ b.fillStyle = ['#ff2e88', '#29e7ff', '#ffd23f'][(x / 10) % 3]; b.fillRect(x + 1, HZ - 2, 8, 1); }   // LED ribbon
+      // light towers with glowing banks
+      for (const fx of [.08, .3, .7, .92]){ const x = Math.round(bw * fx), t = top(x) - 22;
+        b.fillStyle = '#2a2350'; b.fillRect(x, t + 6, 1, top(x) - t - 6);
+        const glow = b.createRadialGradient(x, t + 3, 1, x, t + 3, 22); glow.addColorStop(0, 'rgba(255,250,220,.55)'); glow.addColorStop(1, 'rgba(255,250,220,0)'); b.fillStyle = glow; b.fillRect(x - 22, t - 19, 44, 44);
+        b.fillStyle = '#fffbe0'; b.fillRect(x - 4, t, 9, 5); b.fillStyle = '#c8c2a0'; for (let k = -4; k <= 4; k += 2) b.fillRect(x + k, t + 2, 1, 1); }
+      return c;
+    }
+    fit();
+    const ro = window.ResizeObserver ? new ResizeObserver(fit) : null; ro && ro.observe(canvas);
+    // projection: world (X yards across, z yards ahead of the eye, h yards up) → screen
+    const sx = (X, z) => cx + X * FV / z, sy = (z, h = 0) => HZ + (CH - h) * FV / z;
+    const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+    let camYd = 13, state = { ball: 20, los: 20, ltg: 30 }, anim = null, fx = null, alive = true, raf = 0, shake = 0;
+    let defense = [], receiver = null;
+    const r0 = rnd(Math.floor(Math.random() * 1e6));
+    const lineUp = () => { defense = [[-5, 1.6], [-2, 1.6], [2, 1.6], [5, 1.6], [-9, 5], [0, 6], [8, 5.5], [-16, 9], [15, 10], [-6, 16], [7, 18]].map(([x, d]) => [x + (r0() - .5) * 2, d + (r0() - .5) * 1.5]); };
+    lineUp();
+    function ground(){
+      const far = camYd + CH * FV / 1;
+      for (let row = HZ; row < BH; row++){
+        const z = CH * FV / (row + 1 - HZ), zN = CH * FV / (row + 2 - HZ), yd = camYd + z, ydN = camYd + zN, hw = HALF * FV / z;
+        const L = cx - hw, R = cx + hw;
+        // outside the field: dark track, then the sideline area
+        box(0, row, bw, 1, '#123018'); box(L - 2.5 * FV / z, row, hw * 2 + 5 * FV / z, 1, '#1d5c2e');
+        let col;
+        if (yd > 110) col = '#0e2a14';
+        else if (yd > 100) col = (Math.floor(yd) % 2) ? '#1aa3c8' : '#128aab';           // their end zone
+        else col = Math.floor(yd / 5) % 2 ? '#2f9e44' : '#36ad4d';
+        const fog = Math.min(.65, z / 160); box(L, row, R - L, 1, col);
+        if (yd <= 110){
+          // yard lines every 5, goal line thicker
+          if (Math.floor(yd / 5) !== Math.floor(ydN / 5) && yd - ydN < 2.5) box(L, row, R - L, 1, yd > 99 && ydN <= 100 ? '#ffffff' : 'rgba(255,255,255,.85)');
+          // hashes every yard
+          if (Math.floor(yd) !== Math.floor(ydN) && yd - ydN < .6) for (const X of [-3.08, 3.08, -HALF + .9, HALF - 1.6]) box(sx(X, z), row, Math.max(1, .7 * FV / z), 1, 'rgba(255,255,255,.75)');
+          box(L - 1, row, Math.max(1, .3 * FV / z), 1, '#f4f4f4'); box(R - Math.max(1, .3 * FV / z) + 1, row, Math.max(1, .3 * FV / z), 1, '#f4f4f4');   // sidelines
+        }
+        if (fog > 0){ g.fillStyle = `rgba(26,15,61,${fog})`; g.fillRect(0, row, bw, 1); }
+      }
+      // yard numbers lying on the grass at every 10
+      for (let yd = 10; yd <= 90; yd += 10){ const z = yd - camYd; if (z < 2 || z > 70) continue;
+        const n = String(yd <= 50 ? yd : 100 - yd);
+        for (const side of [-1, 1]){ const X0 = side * (HALF - 9) - n.length * 1.1;
+          [...n].forEach((ch, i) => { const gl = DIG[ch]; for (let k = 0; k < 15; k++) if (gl[k] === '1'){ const cxl = k % 3, cyl = Math.floor(k / 3);
+            const X = X0 + i * 2.4 + cxl * .7, zz = z + (2 - cyl) * .45, x1 = sx(X, zz), x2 = sx(X + .7, zz), y1 = sy(zz + .45), y2 = sy(zz);
+            box(x1, y1, x2 - x1, y2 - y1, 'rgba(255,255,255,.85)'); } }); } }
+      // line of scrimmage (blue) and line to gain (yellow)
+      const band = (yd, c) => { const z = yd - camYd; if (z < 1) return; const y = sy(z), hw = HALF * FV / z; box(cx - hw, y - Math.max(1, .25 * FV / z), hw * 2, Math.max(1, .5 * FV / z), c); };
+      band(state.los, 'rgba(41,231,255,.9)'); if (state.ltg < 100) band(state.ltg, 'rgba(255,210,63,.95)');
+      // goal posts at the back of their end zone
+      { const z = 110 - camYd; if (z > 1){ const b = sy(z), y3 = sy(z, 3.33), y10 = sy(z, 10), xl = sx(-3.08, z), xr = sx(3.08, z), w = Math.max(1, .25 * FV / z);
+        box(cx - w / 2, y3, w, b - y3, '#ffd23f'); box(xl, y3 - w / 2, xr - xl, w, '#ffd23f'); box(xl - w / 2, y10, w, y3 - y10, '#ffd23f'); box(xr - w / 2, y10, w, y3 - y10, '#ffd23f'); } }
+    }
+    function player(X, yd, jersey, trim, facing){   // a pixel player standing on the field, scaled by distance
+      const z = yd - camYd; if (z < .8) return; const s = FV / z, x = sx(X, z), y = sy(z), h = 2 * s, w = .8 * s;
+      if (h < 3){ box(x - .5, y - 2, 1, 2, jersey); return; }
+      box(x - w * .7, y - h * .05, w * 1.4, Math.max(1, h * .07), 'rgba(0,0,0,.35)');                       // shadow
+      box(x - w * .32, y - h * .45, w * .24, h * .45, '#f4f4f4'); box(x + w * .08, y - h * .45, w * .24, h * .45, '#f4f4f4');   // legs
+      box(x - w * .32, y - h * .1, w * .24, h * .1, '#140c22'); box(x + w * .08, y - h * .1, w * .24, h * .1, '#140c22');       // cleats
+      box(x - w * .55, y - h * .8, w * 1.1, h * .38, jersey); box(x - w * .62, y - h * .8, w * 1.24, h * .1, jersey);            // jersey + pads
+      if (facing === 'back' && h > 14){ box(x - w * .15, y - h * .72, w * .3, h * .2, trim); }                                    // number on the back
+      else box(x - w * .55, y - h * .5, w * 1.1, Math.max(1, h * .05), trim);
+      box(x - w * .28, y - h, w * .56, h * .22, trim === '#ffd23f' ? '#ff2e88' : '#e8e8f0'); box(x - w * .28, y - h * .87, w * .56, Math.max(1, h * .04), '#140c22');   // helmet + facemask
+    }
+    function football(x, y, px, spin){
+      const w = Math.max(2, px), h = Math.max(2, Math.round(px * .62));
+      g.fillStyle = '#140c22'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), w / 2 + 1, h / 2 + 1, spin, 0, 7); g.fill();
+      g.fillStyle = '#7a3a12'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), w / 2, h / 2, spin, 0, 7); g.fill();
+      if (w > 5){ g.fillStyle = '#fff'; g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(spin); g.fillRect(-w * .2, -.5, w * .4, 1); for (let k = -2; k <= 2; k += 2) g.fillRect(k * w * .06, -1.5, 1, 3); g.restore(); }
+    }
+    function hands(k){   // your hands and forearms at the bottom of the screen; k = 0 at rest, 1 fully thrown
+      const up = k * 60, s = Math.min(BH, bw) / 180;
+      for (const side of [-1, 1]){ const hx = cx + side * (16 + k * 30) * s, hy = BH - 26 * s - (BH > 200 ? BH * .1 : 0) + up * (side > 0 ? -.4 : .9);
+        box(hx - 9 * s + side * 10 * s, hy + 10 * s, 14 * s, 30 * s, '#ff2e88');                // sleeve
+        box(hx - 7 * s + side * 6 * s, hy + 2 * s, 12 * s, 12 * s, '#e8e8f0');                  // glove
+        box(hx - 7 * s + side * 6 * s, hy + 2 * s, 12 * s, 2 * s, '#ffffff'); box(hx - 7 * s + side * 6 * s, hy + 12 * s, 12 * s, 2 * s, '#b8b8c8'); }
+      if (k === 0) football(cx, BH - 18 * s - (BH > 200 ? BH * .1 : 0), 22 * s, 0);
+    }
+    const SPEC = { air: { fly: 600, hold: 700, arc: 0 }, common: { fly: 650, hold: 1100, arc: 2 }, cold: { fly: 600, hold: 700, arc: 1.2 },
+      knower: { fly: 1000, hold: 900, arc: 3.5 }, student: { fly: 1200, hold: 900, arc: 5 }, world: { fly: 1600, hold: 1400, arc: 7 }, one: { fly: 1, hold: 250, arc: 0 } };
+    function draw(now){
+      // camera dolly: the QB lines up 7 yards behind wherever the ball is spotted
+      const want = (anim ? anim.from : state.los) - BACK; camYd += (want - camYd) * .08; if (Math.abs(want - camYd) < .02) camYd = want;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, BH);
+      if (shake > 0){ g.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)); shake *= .9; if (shake < .5) shake = 0; }
+      g.drawImage(sky, 0, 0); ground();
+      let k = 0, phase = 'rest', el = 0, kind = anim && anim.kind;
+      if (anim){ el = now - anim.t0; k = Math.min(1, el / anim.fly); phase = k < 1 ? 'fly' : 'land';
+        if (el >= anim.fly + anim.hold){ const cb = anim.done; anim = null; receiver = null; lineUp(); cb && cb(); return; } }
+      // players, far to near: defense (navy), your receiver (pink, where the ball is going), your line (pink, backs to you)
+      const ppl = [];
+      defense.forEach(([X, d]) => ppl.push([X, state.los + d + (anim && kind !== 'air' ? k * Math.min(6, (anim.to - anim.from) * .3) * (d > 4 ? 1 : .2) : 0), '#1d2b57', '#c8102e', 'front']));
+      if (receiver) ppl.push([receiver.X, receiver.yd, '#ff2e88', '#ffd23f', 'back']);
+      [-4.4, -2.2, 0, 2.2, 4.4].forEach(X => ppl.push([X, (anim ? anim.from : state.los) - .8, '#ff2e88', '#ffd23f', 'back']));
+      ppl.sort((a, b) => b[1] - a[1]).forEach(p => player(...p));
+      if (anim && kind !== 'air' && kind !== 'one'){
+        // the throw: from your hands to the receiver, arcing up over the defense
+        const e = kind === 'common' ? k : 1 - Math.pow(1 - k, 1.6), Xt = receiver ? receiver.X : 0, ydT = anim.to;
+        const z0 = 3.2, zT = ydT - camYd, z = z0 + (zT - z0) * e, X = Xt * e, h = 1.5 + (1 - 1.5) * e + anim.arc * 4 * e * (1 - e);
+        if (phase === 'fly'){
+          if (kind === 'student' || kind === 'world'){ anim.trail.push([X, z, h]); if (anim.trail.length > 22) anim.trail.shift();
+            anim.trail.forEach(([tx, tz, th], i) => { const a = i / anim.trail.length; box(sx(tx, tz) - 1, sy(tz, th) - 1, 2 + a * 2, 2 + a * 2, kind === 'world' ? `rgba(255,210,63,${a})` : `rgba(255,232,110,${a * .8})`); }); }
+          if (kind === 'cold') for (let i = 1; i < 4; i++) box(sx(X, z) - i * 4, sy(z, h) + (i % 2) * 2, 3, 1, 'rgba(255,255,255,.7)');
+          box(sx(X, z) - 2, sy(z, 0), Math.max(2, .6 * FV / z), 1, 'rgba(0,0,0,.35)');
+          football(sx(X, z), Math.max(8, sy(z, h)), Math.min(26, Math.max(2, .55 * FV / z)), el / 70);
+        } else if (kind === 'common'){ // Stuffed: the ball dies in a cloud of dust right at the line
+          const t2 = el - anim.fly, kk = Math.min(1, t2 / 900), r = rnd(5), zz = Math.max(2, zT), bx = sx(Xt, zz), by = sy(zz);
+          for (let i = 0; i < 22; i++){ const a = r() * 6.28, d = (4 + r() * 16) * Math.min(1, t2 / 250 + .2) * FV / zz / 8, rr = (3 + r() * 4 + kk * 6) * FV / zz / 8;
+            g.fillStyle = `rgba(${[[150, 120, 85], [190, 160, 120], [215, 195, 160]][i % 3].join(',')},${.9 * (kk < .55 ? 1 : 1 - (kk - .55) / .45)})`; g.beginPath(); g.arc(bx + Math.cos(a) * d * 1.4, by - Math.abs(Math.sin(a)) * d, rr, 0, 7); g.fill(); }
+        } else {   // caught
+          const t2 = el - anim.fly, zz = Math.max(1.5, zT), bx = sx(Xt, zz), by = sy(zz, 1.3);
+          football(bx, by, Math.min(18, Math.max(2, .55 * FV / zz)), 0);
+          if (kind === 'knower'){ const kk = Math.min(1, t2 / 600); g.strokeStyle = `rgba(46,212,122,${1 - kk})`; g.lineWidth = 2; g.beginPath(); g.ellipse(bx, sy(zz), (2 + kk * 14) * FV / zz / 6, (1 + kk * 4) * FV / zz / 6, 0, 0, 7); g.stroke(); }
+          if (kind === 'student' && t2 < 480){ const sc = t2 < 120 ? t2 / 120 : 1 - (t2 - 120) / 360, R = 8 * sc * Math.max(1, FV / zz / 6);
+            for (let a = 0; a < 6.28; a += .5){ const rr = R * (a * 7 % 2 > 1 ? 1 : .55); box(bx + Math.cos(a) * rr - 1, by + Math.sin(a) * rr - 1, 3, 3, a % 1 > .5 ? '#ffb31f' : '#ff4d1a'); } box(bx - R * .3, by - R * .3, R * .6, R * .6, '#fff6c2'); }
+          if (kind === 'world'){ if (t2 < 300){ g.fillStyle = 'rgba(0,0,0,.92)'; g.fillRect(-10, -10, bw + 20, BH + 20); } else if (t2 < 600){ g.fillStyle = `rgba(0,0,0,${.92 * (1 - (t2 - 300) / 300)})`; g.fillRect(-10, -10, bw + 20, BH + 20); } }
+        }
+      }
+      if (anim && kind === 'air'){ // sacked: a defender fills the screen and the picture lurches
+        const kk = Math.min(1, el / anim.fly); player(-2 + kk * 1.5, camYd + 6 - kk * 4.4, '#1d2b57', '#c8102e', 'front');
+        if (el < 400){ g.fillStyle = `rgba(255,60,90,${.35 * (1 - el / 400)})`; g.fillRect(-10, -10, bw + 20, BH + 20); }
+        if (el > anim.fly * .6 && !anim.hit){ anim.hit = true; shake = 10; }
+        g.fillStyle = `rgba(0,0,0,${Math.min(.5, kk * .5)})`; g.fillRect(-10, -10, bw + 20, BH + 20);
+      }
+      // your hands, holding the ball before the snap, following through on the throw
+      hands(anim ? (kind === 'air' ? 0 : Math.min(1, el / 220)) : 0);
+      if (fx){ const kk = (now - fx.t0) / fx.ms;
+        if (kk >= 1) fx = null;
+        else if (fx.kind === 'td'){ if (Math.floor(now / 120) % 2){ g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, bw, BH); }
+          const r = rnd(Math.floor(now / 60)); for (let i = 0; i < 90; i++) box(r() * bw, r() * BH, 2, 2, ['#ffd23f', '#ff2e88', '#29e7ff', '#fff'][i % 4]); }
+        else if (fx.kind === 'first'){ g.fillStyle = `rgba(255,210,63,${.35 * (1 - kk)})`; g.fillRect(0, sy(Math.max(1, state.los - camYd)) - 6, bw, 12); }
+        else if (fx.kind === 'bad'){ g.fillStyle = `rgba(255,60,90,${.35 * (1 - kk)})`; g.fillRect(0, 0, bw, BH); }
+        else if (fx.kind === 'fg'){ const p = Math.min(1, kk * 1.4), z = 2 + (110 - camYd - 2) * p, h = 1.5 + 12 * 4 * p * (1 - p) + 4 * p; football(sx(0, z), sy(z, h), Math.min(20, .55 * FV / z), now / 60); }
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      out.clearRect(0, 0, canvas.width, canvas.height); out.drawImage(buf, 0, 0, canvas.width, canvas.height);
+    }
+    const loop = now => { if (!alive) return; draw(now); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    function worldText(){ if (!overlay) return; overlay.innerHTML = '<b class="w1">WORLD</b><b class="w2">CLASS</b>'; overlay.className = 'wc-flash on';
+      setTimeout(() => { overlay.className = 'wc-flash'; overlay.innerHTML = ''; }, 1300); }
+    return {
+      set(s){ state = { ...state, ...s }; if (s.ball != null && !anim) camYd = s.ball - BACK; },
+      play(from, to, kind, done){
+        const sp = SPEC[kind] || SPEC.common, fast = reduced();
+        const fly = kind === 'world' ? Math.min(2400, sp.fly + Math.max(0, to - from - 35) * 18) : sp.fly;
+        receiver = kind === 'air' || kind === 'one' ? null : { X: kind === 'common' ? (r0() - .5) * 3 : (r0() < .5 ? -1 : 1) * (4 + r0() * 14), yd: to };
+        anim = { from, to, kind, t0: performance.now(), fly: fast ? 1 : fly, hold: fast ? 200 : sp.hold, arc: sp.arc, done, trail: [] };
+        if (kind === 'world' && !fast) setTimeout(worldText, fly);
+      },
+      effect(kind, ms = 1400){ fx = { kind, t0: performance.now(), ms }; },
+      stop(){ alive = false; cancelAnimationFrame(raf); ro && ro.disconnect(); }
+    };
+  }
+
   function make(canvas, overlay, opts = {}){
+    if (!opts.soccer && opts.pov !== false) return makePOV(canvas, overlay);   // football: the quarterback's view
     const SOC = !!opts.soccer, FIELD = SOC ? pitch : base;
     const out = canvas.getContext('2d');
     const buf = document.createElement('canvas');
