@@ -345,3 +345,22 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .this-is-it span{display:block;margin-top:8px;font-size:clamp(15px,3.6vw,30px);letter-spacing:2px}
 @keyframes tii{50%{color:#5a0000}}
 @media (max-width:600px){.this-is-it{top:27%}}
+
+/* football: yardage gauge on the right, scrolling with the field */
+.ygauge{position:absolute;top:0;right:0;bottom:0;width:clamp(54px,14vw,170px);overflow:visible;pointer-events:none;z-index:1}
+.yg-rail{position:absolute;top:0;bottom:0;right:clamp(8px,1.4vw,16px);width:3px;background:rgba(160,166,178,.55)}
+.yg-strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.yg-tick{position:absolute;right:clamp(4px,1vw,10px);transform:translateY(-50%);display:block}
+.yg-tick b{display:block;font:clamp(9px,1.1vw,12px)/1 var(--px);color:#d9dde5;background:rgba(10,14,32,.82);border:2px solid #8a8f98;padding:4px 6px;min-width:20px;text-align:center}
+.yg-cap{position:absolute;right:clamp(10px,1.6vw,20px);transform:translateY(-140%);font:italic clamp(8px,.9vw,10px)/1 monospace;color:#c9cdd6;white-space:nowrap;text-shadow:1px 1px 0 #000}
+.yg-ball{position:absolute;right:0;transform:translateY(-50%);font:clamp(9px,1.1vw,12px)/1 var(--px);color:#111;background:#ffd23f;border:2px solid #000;padding:4px 5px;white-space:nowrap;box-shadow:2px 2px 0 #000;z-index:2}
+@media (max-width:600px){.yg-cap{display:none}}
+
+/* football: the opening title card */
+.drive-intro{position:absolute;inset:0;z-index:80;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;cursor:pointer}
+.drive-intro b{font:clamp(22px,5.5vw,54px)/1.15 var(--px);color:#ffd23f;letter-spacing:2px;text-shadow:4px 4px 0 #7a2a00;opacity:0;transform:scale(1.6);animation:di-in .45s steps(5) .2s forwards}
+.drive-intro span{font:clamp(12px,2.4vw,22px)/1.5 var(--px);color:#fff;min-height:1.5em}
+.drive-intro small{position:absolute;bottom:18px;font:10px/1 var(--px);color:#555}
+.drive-intro.cut{animation:di-cut .35s linear forwards}
+@keyframes di-in{to{opacity:1;transform:none}}
+@keyframes di-cut{0%{background:#fff}100%{opacity:0}}
