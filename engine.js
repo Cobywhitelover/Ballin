@@ -119,7 +119,7 @@ window.BallinEngine = (() => {
                set(k, v){ try { localStorage.setItem('ballin:' + k, JSON.stringify(v)); } catch(e){} } };
   const HIST = 5000, RECENT = 21;   // remember 5,000 questions; the last 3 games set the rotation
   let BANK = [], byFmt = new Map();
-  const SPORT_W = { Football: 1, Basketball: 1, Baseball: .9, 'College Football': .55, 'College Basketball': .45, Soccer: .3, Hockey: .2 };
+  const SPORT_W = { Football: 1, Basketball: 1, Baseball: .9, 'College Football': .55, 'College Basketball': .45, Soccer: .3, Hockey: .08 };
   const FMT_W = { pair: 1.3, journey: .6, division: .7, roster: 1, franchise: .7, teammates: .8, starters: .5, award: 1, broad: 1.2, 'division-teams': .5, coach: .5, country: .6,
                   draft: .15, squad: .12, scored: .15, ufc: .25, classic: .6, trivia: .6, stadium: .3, misc: .4 };
 
@@ -151,6 +151,7 @@ window.BallinEngine = (() => {
         const list = byFmt.get(f), sports = [...new Set(list.map(q => q.sport))];
         const sp = wpick(sports.map(s => [s, (SPORT_W[s] || .5) * Math.pow(.35, count(pSport, s)) * (relax > 1 ? 1 : Math.pow(.85, count(recentSport, s)))]), rng);
         // 3) the question: sample a handful, score them, take the best
+        if (sp === 'Hockey' && relax < 2 && rng() < .93) continue;   /* Max: hockey questions way more rare */
         const pool = list.filter(q => q.sport === sp); let best = null, bw = 0;
         for (let t = 0; t < 24; t++){
           const q = pool[Math.floor(rng() * pool.length)]; if (!q) break;
