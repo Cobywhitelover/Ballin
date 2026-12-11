@@ -431,10 +431,10 @@ window.BallinWorld = (() => {
       footballAt(X, Yb, R, spin, ang, sq, tint);
       if (kind === 'air' && anim && anim.landed) for (let i = 0; i < 3; i++){ const a = t / 180 + i * 2.1; circ(X + Math.cos(a) * 12, Yb - 12 + Math.sin(a) * 3, 1.2, '#d8d4f0'); }
       if (fx){ const k = (nowT - fx.t0) / fx.ms; if (k >= 1) fx = null; else {
-        const L = FXL(), el2 = fx.kind === 'elite';   // Elite Pull shockwaves toned down (Max): two smaller, fainter rings
-        const rings = Math.max(1, Math.min(fx.kind === 'ring' ? 1 : el2 ? 2 : 3, L + 1)), col = el2 ? '#ff3a2a' : fx.kind === 'ring' ? '#ff9f1c' : null;
-        const sx3 = el2 ? 62 : 110, sy3 = el2 ? 40 : 70, a0 = (el2 ? .55 : 1) * [.5, .75, 1][L];
-        for (let i = 0; i < rings; i++){ const kk = (k + i / rings) % 1; g.globalAlpha = (1 - kk) * a0; g.strokeStyle = col || NEON[i % 6]; g.lineWidth = el2 ? 1.1 : 1.4; g.beginPath(); g.ellipse(X, Yb, 8 + kk * sx3, 6 + kk * sy3, 0, 0, 6.3); g.stroke(); }
+        const L = FXL(), el2 = fx.kind === 'elite', wc = fx.kind === 'world';   // World Class: a small golden shockwave (Max)   // Elite Pull shockwaves toned down (Max): two smaller, fainter rings
+        const rings = Math.max(1, Math.min(fx.kind === 'ring' ? 1 : el2 ? 2 : 3, L + 1)), col = el2 ? '#ff3a2a' : fx.kind === 'ring' ? '#ff9f1c' : null, golds = ['#ffd23f', '#fff1a8', '#e0a800'];
+        const sx3 = el2 ? 62 : wc ? 46 : 110, sy3 = el2 ? 40 : wc ? 30 : 70, a0 = (el2 ? .55 : 1) * [.5, .75, 1][L];
+        for (let i = 0; i < rings; i++){ const kk = (k + i / rings) % 1; g.globalAlpha = (1 - kk) * a0; g.strokeStyle = col || (wc ? golds[i % 3] : NEON[i % 6]); g.lineWidth = el2 ? 1.1 : 1.4; g.beginPath(); g.ellipse(X, Yb, 8 + kk * sx3, 6 + kk * sy3, 0, 0, 6.3); g.stroke(); }
         g.globalAlpha = 1;
         if (fx.kind === 'world' || fx.kind === 'one'){ if (k < .12 && L > 0){ g.fillStyle = `rgba(255,255,255,${(L === 1 ? .22 : .5) * (1 - k / .12)})`; g.fillRect(0, 0, bw, BH); }
           for (let i = 0; i < [0, 22, 50][L]; i++){ const rx = rnd(i + 3)(), fall = ((nowT - fx.t0) / 5 + rx * 300) % (BH + 20); g.save(); g.translate(rx * bw, fall - 10); g.rotate(i + nowT / 200); g.fillStyle = NEON[i % 6]; g.fillRect(-1.2, -.6, 2.4, 1.2); g.restore(); } } } }
