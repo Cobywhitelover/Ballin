@@ -484,3 +484,9 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .arena>.wc-flash{flex-direction:row;gap:.5em}
 .arena>.wc-flash b{font-size:clamp(14px,2.6vw,28px)}
 .vs.fxs{grid-template-columns:1fr 2fr 48px}.vs.fxs b{font:12px/1 var(--px)}
+/* Daily result: first attempt vs highest attempt (Max) */
+.attempts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.attempts>div{border:2px solid #2a3350;border-radius:10px;background:rgba(8,12,28,.7);padding:10px 8px;text-align:center}
+.attempts span{display:block;font:10px/1.3 var(--px);letter-spacing:1px;color:#8fa0c0;text-transform:uppercase}
+.attempts b{display:block;margin-top:6px;font:22px/1 var(--px);color:#fff}
+.attempts>div:last-child b{color:#ffd54a}
