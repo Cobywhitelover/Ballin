@@ -624,7 +624,8 @@ function unlimitedQs(){
     const list = byTopic.get(t), s0 = list[0];
     if (strict){
       if (DRAFT.has(s0.kind) && R() < .88) return false;            // fewer draft questions (Max)
-      if (s0.sport === 'Hockey' && R() < .55) return false;         // hockey stays rare
+      if (s0.sport === 'Hockey' && R() < .72) return false;         // hockey stays rare
+      if (s0.sport === 'Soccer' && R() < .7) return false;          // soccer cut back (Max: too common in Unlimited)
       if (s0.kind === 'nation' && R() < (socObscure(s0) ? .95 : .7)) return false;
       if (s0.cat === 'ufc' && R() < .6) return false;
     }
