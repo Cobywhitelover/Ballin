@@ -547,3 +547,5 @@ body.home .hero{padding-bottom:8px}
 .sugg .sg:hover,.sugg .sg.on{background:#29e7ff;color:#000}
 .sugg small{align-self:flex-end;font:9px/1 var(--px);color:#8fa0c0;letter-spacing:1px;padding:2px 6px 2px}
 @media (pointer:coarse){.sugg small{display:none}.sugg .sg{padding:12px 14px;font-size:16px}}
+/* teams in the division, under division questions (Max) */
+.qteams{margin:6px 0 0;font:500 clamp(12px,1.3vw,15px)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#29e7ff;letter-spacing:.3px}

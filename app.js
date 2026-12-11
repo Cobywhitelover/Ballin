@@ -351,7 +351,7 @@ function hintFor(q){
 }
 function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yards ▲', hints = { left: 0 }){
   q._hinted = false;
-  qb.innerHTML = `<span class="cat">${esc(q.sport)}</span><h2 class="qq">${esc(q.prompt)}</h2>
+  qb.innerHTML = `<span class="cat">${esc(q.sport)}</span><h2 class="qq">${esc(q.prompt)}</h2>${q.teams ? `<p class="qteams">${q.teams.map(esc).join(' · ')}</p>` : ''}
     <p class="qhint">${hint}</p><div class="msg" id="msg" aria-live="polite"></div><div class="misses" id="miss"></div>`;
   bar.innerHTML = `<div class="ring" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" class="rb"/><circle cx="30" cy="30" r="26" class="rf" id="rf" stroke-dasharray="${RING}"/></svg><b id="secs">${SECONDS}</b></div>
     <input id="in" autocomplete="off" autocapitalize="words" placeholder="type one answer…" aria-label="Your answer">

@@ -75,7 +75,7 @@ window.BallinEngine = (() => {
           const pls = []; for (const [pl, st] of mp){ if (new Set(st.filter(s => s.b >= since && ids.has(s.pool.i)).map(s => s.pool.i)).size >= n) pls.push(pl); }
           if (pls.length < MIN || pls.length > MAX) continue;
           out.push(lazy({ id: `e:div:${dv.key}:${n}`, sport, fmt: 'division', topic: 'e:div:' + sport, sig: `div:${dv.key}`, ents: [...ids], span: [since, NOW], size: pls.length,
-            prompt: `Name a player who played for ${n} or more of today's ${dv.name} teams since ${since}` }, () => pls));
+            prompt: `Name a player who played for ${n} or more of today's ${dv.name} teams since ${since}`, teams: D.pools.filter(p => ids.has(p.i)).map(p => p.l).sort() }, () => pls));   /* teams shown under the question (Max) */
         }
       }
     }
