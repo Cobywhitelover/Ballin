@@ -493,7 +493,7 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 /* high scores in the quote bar (Max) */
 #tick .hs{display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:inherit;flex:none;white-space:nowrap;color:#0d0221;font-weight:700}
 #tick .hs b{color:#ff2a6d}
-.vs.nm input{flex:1;min-width:0;background:#0b1024;border:2px solid #2a3350;border-radius:8px;color:#fff;font:14px var(--px);padding:6px 8px;text-transform:uppercase}
+.vs.nm input,.vs.nm select{flex:1;min-width:0;background:#0b1024;border:2px solid #2a3350;border-radius:8px;color:#fff;font:14px var(--px);padding:6px 8px;text-transform:uppercase}
 /* Leaderboard (Max) */
 .lb-row{display:flex;justify-content:center;margin:22px 0 6px}
 .lb-btn{min-width:260px;font-size:16px}
