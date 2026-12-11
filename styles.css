@@ -526,3 +526,8 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 .again-top .btn{font-size:clamp(14px,1.6vw,18px);padding:14px 28px;box-shadow:0 0 0 2px rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.45)}
 .again-top small{font:12px/1 var(--px);color:#8fa0c0;letter-spacing:1px}
 @media (max-width:640px){.again-top small{display:none}.again-top .btn{width:100%}}
+/* Next game button: smaller and centered (Max) */
+.again-top{justify-content:center;flex-direction:column;gap:6px}
+
+.again-top .btn{font-size:13px;padding:9px 18px;width:auto}
+@media (max-width:640px){.again-top .btn{width:auto}}
