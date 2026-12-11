@@ -13,7 +13,7 @@ window.BallinAudio = (() => {
     const master = ctx.createGain(); master.gain.value = 0.9;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master.connect(comp).connect(ctx.destination);
-    for (const k of ['music', 'sfx', 'crowd']){ bus[k] = ctx.createGain(); bus[k].gain.value = vol[k] * vol[k]; bus[k].connect(master); }
+    for (const k of ['music', 'sfx', 'crowd']){ bus[k] = ctx.createGain(); bus[k].gain.value = k === 'music' ? 0 : vol[k] * vol[k]; bus[k].connect(master); }
     return ctx;
   }
   // browsers only allow sound after the player touches the page
@@ -450,5 +450,8 @@ window.BallinAudio = (() => {
 
   const rise = (ms, lvl) => { if (ready()) S.rise(ms, lvl); };
   const boom = lvl => { if (ready()) S.boom(lvl); };
+  /* Max: no music anywhere in the game. Songs, the home tune and the end-of-run chant are all off; sound effects and crowd stay. */
+  const NOOP = () => () => {};
+  music = () => { stopMusic(); }; lossSong = NOOP; heaveSong = NOOP; sackChant = NOOP; startMusic = () => {};
   return { music, crowd, roar, sfx, rise, boom, setVol, get vol(){ return { ...vol }; }, unlock, say, chant, sackChant, lossSong, tdCall, buzzer, swish, heaveSong, get state(){ return ctx ? ctx.state : 'off'; } };
 })();

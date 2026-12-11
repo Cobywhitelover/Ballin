@@ -1292,8 +1292,8 @@ function settingsPanel(){
   const slider = (k, label) => `<label class="vs"><span>${label}</span><input type="range" min="0" max="100" value="${Math.round(v[k] * 100)}" data-k="${k}"><b>${Math.round(v[k] * 100)}</b></label>`;
   p.innerHTML = `<div class="setbox"><div class="seth"><h2>SETTINGS</h2><button class="x" id="setx" aria-label="Close settings">✕</button></div>
     <div class="tabs"><button class="tab on" data-t="vol">Volume sliders</button><button class="tab" data-t="faq">Points index</button></div>
-    <div class="tp" data-p="vol"><label class="vs nm"><span>Your name (for high scores)</span><input type="text" maxlength="12" id="pname" placeholder="YOU" value="${esc(store.get('name', ''))}"></label>${slider('music', 'Music')}${slider('sfx', 'Sound effects')}${slider('crowd', 'Crowd noise')}<label class="vs fxs"><span>Animation intensity</span><input type="range" min="0" max="2" step="1" value="${FX_LEVEL()}" data-fx="1"><b>${FX_NAMES[FX_LEVEL()]}</b></label><div class="actions"><button class="btn ghost" id="tsnd">Test sound</button><span class="hint" id="tst"></span></div>
-      <p class="hint">Sound starts after your first tap. Music plays on the home screen. No sound? Turn your device volume up, and on an iPhone flip off the silent switch.</p></div>
+    <div class="tp" data-p="vol"><label class="vs nm"><span>Your name (for high scores)</span><input type="text" maxlength="12" id="pname" placeholder="YOU" value="${esc(store.get('name', ''))}"></label>${slider('sfx', 'Sound effects')}${slider('crowd', 'Crowd noise')}<label class="vs fxs"><span>Animation intensity</span><input type="range" min="0" max="2" step="1" value="${FX_LEVEL()}" data-fx="1"><b>${FX_NAMES[FX_LEVEL()]}</b></label><div class="actions"><button class="btn ghost" id="tsnd">Test sound</button><span class="hint" id="tst"></span></div>
+      <p class="hint">Sound starts after your first tap. No sound? Turn your device volume up, and on an iPhone flip off the silent switch.</p></div>
     <div class="tp pidx" data-p="faq" hidden>${PTS_INDEX()}</div></div>`;
   document.body.appendChild(p);
   const close = () => p.remove();
