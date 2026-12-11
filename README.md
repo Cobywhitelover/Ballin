@@ -17,7 +17,9 @@ It's a plain static site: open `index.html` through any web server (sounds need 
 - `field.js`, `arena.js`, `spike.js`: football field / soccer pitch, basketball arena, touchdown animation
 - `audio.js`, `sounds/`: music and sound effects (generated in the browser) and short clips
 - `questions.js`, `gen.js`, `extras.js`, `roster.js`, `rosters-data.js`: the question bank
-- `tools/`: scripts used to build `rosters-data.js`
+- `tools/`: scripts used to build `rosters-data.js` (`refresh_mlb.py`, `refresh_ref.py`, `refresh_nfl.py`, `refresh_feats.py` update it in place; downloads go to `tools/raw/`, not committed)
+- `verify.js`: live check of an answer that isn't on a roster list (MLB Stats API, Wikipedia)
+- `daily-frozen.js`: every daily already played, frozen so pool updates never change them
 
 ## Credits
-Team rosters and squads are derived from Wikipedia, licensed CC BY-SA 4.0. Rarity scores are estimates.
+Team rosters and squads are derived from Wikipedia (CC BY-SA 4.0), the MLB Stats API, nflverse (CC BY 4.0), and basketball-reference / hockey-reference season pages. Rarity scores are estimates.

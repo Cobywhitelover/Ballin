@@ -20,6 +20,14 @@ window.BALLIN_ROSTER = (() => {
     const counts = {}; names.forEach(n => { const w = norm(last(n)); counts[w] = (counts[w] || 0) + 1; });
     return names.map(n => { const al = [n], w = last(n); if (w !== n && counts[norm(w)] === 1 && norm(w).length >= 4) al.push(w); return al; });
   }
+  const yy = y => String(y).slice(2);
+  function when(pool, X, Y){   // feat pools: 'in 2024', 'from 2020 to 2024', 'since 2019' (NBA/NHL pools count seasons by their end year)
+    const S = y => `${y - 1}–${yy(y)}`;
+    if (X == null) return pool.qa;
+    if (X === Y) return pool.ys ? `in the ${S(X)} season` : `in ${X}`;
+    if (Y === NOW) return pool.ys ? `since the ${S(X)} season` : `since ${X}`;
+    return pool.ys ? `from the ${S(X)} to ${S(Y)} seasons` : `from ${X} to ${Y}`;
+  }
   function prompt(pool, X, Y){
     const L = pool.l.replace(/^the /, ''), span = X == null ? null : `from ${X} to ${Y}`;
     if (X != null && X === Y && pool.k === 'team') return `Name a player on the ${Y} ${L}`;
@@ -29,6 +37,8 @@ window.BALLIN_ROSTER = (() => {
       case 'draft': return span ? `Name ${an(L)} ${L} first-round draft pick ${span}` : `Name a first-round draft pick in ${L} history`;
       case 'college': return span ? `Name ${an(L)} ${L} player drafted into the NFL ${span}` : `Name ${an(L)} ${L} player who was drafted into the NFL since 1985`;
       case 'class1': return `Name a player taken in the first round of the ${pool.l}`;
+      case 'gs5': return `Name a pitcher who started 5 or more games for ${the(L)}`;
+      case 'feat': return pool.q.replace('{when}', when(pool, X, Y));
       case 'od': return span ? `Name ${an(L)} ${L} Opening Day starting pitcher ${span}` : `Name a pitcher who started on Opening Day for ${the(L)}`;
       case 'mates': return pool.e === 'NBA' ? `Name a player who was an NBA teammate of ${pool.l}` : `Name a ${pool.e} teammate of ${pool.l}`;
       case 'club100': return span ? `Name ${an(L)} ${L} player from ${X} to ${Y} who made 100+ appearances for the club` : `Name a player who made 100+ appearances for ${L}`;
@@ -55,6 +65,8 @@ window.BALLIN_ROSTER = (() => {
   function stub(pool, X, Y, n){
     const q = { id: `r:${pool.i}:${X == null ? 'all' : X + '-' + Y}`, sport: pool.s, topic: 'r:' + pool.i, roster: true, size: n, prompt: prompt(pool, X, Y), kind: pool.k, label: pool.l, ev: pool.e };
     if (pool.k === 'mates') q.mates = true;
+    if (X != null) q.win = [X, Y];
+    if (pool.k === 'feat') q.feat = true;
     if (pool.k === 'college' && !FBS.has(pool.l)) q.minor = true;   // kept out of the pool (smaller schools)
     let cache = null;
     Object.defineProperty(q, 'answers', { get(){ return cache || (cache = answersFor(pool, X, Y)); }, enumerable: true });
@@ -81,5 +93,48 @@ window.BALLIN_ROSTER = (() => {
     }
     if (pool.m.length >= MIN_ANSWERS) stub(pool, null, null, pool.m.length);
   }
+  // Max: 'Name a player who has played in the AL East since 2015' (MLB and NFL divisions, NBA conferences; no hockey)
+  const DIVS = [
+    ['Baseball', 'mlb', 'the AL East', 'ale', 'New York Yankees|Boston Red Sox|Baltimore Orioles|Toronto Blue Jays|Tampa Bay Rays'],
+    ['Baseball', 'mlb', 'the AL Central', 'alc', 'Cleveland Guardians|Detroit Tigers|Kansas City Royals|Minnesota Twins|Chicago White Sox'],
+    ['Baseball', 'mlb', 'the AL West', 'alw', 'Houston Astros|Los Angeles Angels|Athletics|Seattle Mariners|Texas Rangers'],
+    ['Baseball', 'mlb', 'the NL East', 'nle', 'Atlanta Braves|Miami Marlins|New York Mets|Philadelphia Phillies|Washington Nationals'],
+    ['Baseball', 'mlb', 'the NL Central', 'nlc', 'Chicago Cubs|Cincinnati Reds|Milwaukee Brewers|Pittsburgh Pirates|St. Louis Cardinals'],
+    ['Baseball', 'mlb', 'the NL West', 'nlw', 'Arizona Diamondbacks|Colorado Rockies|Los Angeles Dodgers|San Diego Padres|San Francisco Giants'],
+    ['Football', 'nfl', 'the AFC East', 'afce', 'Buffalo Bills|Miami Dolphins|New England Patriots|New York Jets'],
+    ['Football', 'nfl', 'the AFC North', 'afcn', 'Baltimore Ravens|Cincinnati Bengals|Cleveland Browns|Pittsburgh Steelers'],
+    ['Football', 'nfl', 'the AFC South', 'afcs', 'Houston Texans|Indianapolis Colts|Jacksonville Jaguars|Tennessee Titans'],
+    ['Football', 'nfl', 'the AFC West', 'afcw', 'Denver Broncos|Kansas City Chiefs|Las Vegas Raiders|Los Angeles Chargers'],
+    ['Football', 'nfl', 'the NFC East', 'nfce', 'Dallas Cowboys|New York Giants|Philadelphia Eagles|Washington Commanders'],
+    ['Football', 'nfl', 'the NFC North', 'nfcn', 'Chicago Bears|Detroit Lions|Green Bay Packers|Minnesota Vikings'],
+    ['Football', 'nfl', 'the NFC South', 'nfcs', 'Atlanta Falcons|Carolina Panthers|New Orleans Saints|Tampa Bay Buccaneers'],
+    ['Football', 'nfl', 'the NFC West', 'nfcw', 'Arizona Cardinals|Los Angeles Rams|San Francisco 49ers|Seattle Seahawks'],
+    ['Basketball', 'nba', "the NBA's Eastern Conference", 'east', 'Atlanta Hawks|Boston Celtics|Brooklyn Nets|Charlotte Hornets|Chicago Bulls|Cleveland Cavaliers|Detroit Pistons|Indiana Pacers|Miami Heat|Milwaukee Bucks|New York Knicks|Orlando Magic|Philadelphia 76ers|Toronto Raptors|Washington Wizards'],
+    ['Basketball', 'nba', "the NBA's Western Conference", 'west', 'Dallas Mavericks|Denver Nuggets|Golden State Warriors|Houston Rockets|Los Angeles Clippers|Los Angeles Lakers|Memphis Grizzlies|Minnesota Timberwolves|New Orleans Pelicans|Oklahoma City Thunder|Phoenix Suns|Portland Trail Blazers|Sacramento Kings|San Antonio Spurs|Utah Jazz']];
+  const SINCE = { mlb: [2013, 2016, 2019, 2022, 2024], nfl: [2012, 2015, 2018, 2021, 2024], nba: [2005, 2010, 2015, 2020, 2023] };
+  const byLabel = new Map(D.pools.filter(p => p.k === 'team').map(p => [p.s + '|' + p.l.replace(/^the /, ''), p]));
+  for (const [sport, lg, name, key, teams] of DIVS){
+    const pools = teams.split('|').map(t => byLabel.get(sport + '|' + t)).filter(Boolean); if (!pools.length) continue;
+    const split = pools[0].z === 'split';
+    const div = (X, Y) => {   // round-robin over the teams, most common answers first
+      const lists = pools.map(p => p.m.filter(m => inWin(m, X, Y, split))), seen = new Set(), names = [];
+      for (let i = 0; lists.some(l => i < l.length); i++) for (const l of lists){ const m = l[i]; if (!m) continue; const n = D.names[m[0]], k = norm(n); if (!seen.has(k)){ seen.add(k); names.push(n); } }
+      return names;
+    };
+    const mk = (X, Y, label) => {
+      const q = { id: `r:div-${key}:${X}-${Y}`, sport, topic: 'r:div-' + key, roster: true, kind: 'div', label: name, teams: teams.split('|'), win: [X, Y], prompt: label };
+      let cache = null; Object.defineProperty(q, 'answers', { get(){ return cache || (cache = div(X, Y).map(n => [n])); }, enumerable: true });
+      q.size = div(X, Y).length; if (q.size >= MIN_ANSWERS) out.push(q);
+    };
+    for (const X of SINCE[lg]) mk(X, NOW, `Name a player who has played for a team in ${name} since ${X}${split ? '–' + yy(X + 1) : ''}`);
+    for (const Y of [NOW - 1, NOW]) if (!split) mk(Y, Y, `Name a player who played for a team in ${name} in ${Y}`);
+  }
+  // any roster question by id, even one the current data no longer lists (frozen past dailies use this)
+  const byId = new Map(D.pools.map(p => [p.i, p]));
+  window.BALLIN_ROSTER_BYID = id => {
+    const m = /^r:(.+):(all|(\d{4})-(\d{4}))$/.exec(id), pool = m && byId.get(m[1]); if (!pool) return null;
+    const X = m[2] === 'all' ? null : +m[3], Y = m[2] === 'all' ? null : +m[4], n0 = out.length;
+    stub(pool, X, Y, 0); const q = out.pop(); q.size = q.answers.length; return out.length === n0 ? q : null;
+  };
   return out;
 })();

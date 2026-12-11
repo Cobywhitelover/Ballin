@@ -76,6 +76,22 @@ function judge(q, text){
 }
 
 
+/* Live check (Max): an answer that isn't on a roster question's list gets looked up online (verify.js) before it's called wrong.
+   A player who checks out counts as a deep cut: placed just above the single rarest answer. */
+function liveCheck(q, text, inp, msg, isDone, ok, miss){
+  const V = window.BALLIN_VERIFY, p = V && V(q, text);
+  if (!p || !q.roster || !['team', 'div', 'gs5'].includes(q.kind) || text.trim().split(/\s+/).length < 2) return miss();
+  inp.disabled = true; msg.textContent = 'Checking the record books…';
+  p.then(name => {
+    if (isDone()) return; inp.disabled = false; msg.textContent = '';
+    if (!name) { miss(); inp.focus(); return; }
+    const list = scored(q), have = judge(q, name);
+    if (have) return ok(have);
+    const last = list[list.length - 1], h = { name, keys: [...new Set([norm(name), norm(unsuf(name)), norm(text)])], pts: last ? last.pts : 100, live: true };
+    list.splice(Math.max(0, list.length - 1), 0, h); ok(h);
+  });
+}
+
 // autofill: when what you've typed is close to (but not quite) a name on the list, offer that name with a question mark
 function suggest(q, text){
   // middle strength (Max): finishes a name once you've typed most of it (70%+, at most one slip), or fixes a
@@ -209,7 +225,11 @@ function pick7(r, statics, gens, nStatic = 4){
   return shuffle(out, r);
 }
 // daily: 4 hand-written questions (none repeats until the whole bank is used) + 3 generated ones picked by the date
+/* Dailies already played are frozen (daily-frozen.js): same questions in the same order, whatever the pool does later */
+const FROZEN = window.BALLIN_FROZEN_DAYS || {}, QBYID = new Map(ALLQ.map(q => [q.id, q]));
+const qById = id => QBYID.get(id) || (window.BALLIN_ROSTER_BYID && window.BALLIN_ROSTER_BYID(id)) || null;
 function dayQuestions(d){
+  if (FROZEN[d]){ const qs = FROZEN[d].map(qById); if (qs.every(Boolean)) return qs; }
   const out = [], topics = new Set(), N = 4;
   for (let k = 0; k < N; k++){
     const slot = d * N + k, cycle = Math.floor(slot / STATIC.length);
@@ -257,9 +277,10 @@ function askQuestion(mount, q, onAnswer){
     const text = inp.value.trim(); if (!text){ msg.textContent = 'Type an answer first.'; return; }
     const hit = judge(q, text);
     if (hit) return finish(text, hit);
-    misses.push(text); inp.value = ''; sug.hidden = true; msg.textContent = 'Incomplete! Not a correct answer. Run it back.';
-    missEl.innerHTML = misses.map(m => `<span>✗ ${esc(m)}</span>`).join('');
-    inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+    const miss = () => { misses.push(text); inp.value = ''; sug.hidden = true; msg.textContent = 'Incomplete! Not a correct answer. Run it back.';
+      missEl.innerHTML = misses.map(m => `<span>✗ ${esc(m)}</span>`).join('');
+      inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); };
+    liveCheck(q, text, inp, msg, () => done, h => finish(text, h), miss);
   });
 }
 
@@ -325,9 +346,10 @@ function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yard
     const text = inp.value.trim(); if (!text){ msg.textContent = 'Type an answer first.'; return; }
     const hit = judge(q, text);
     if (hit) return finish(text, hit);
-    misses.push(text); inp.value = ''; sug.hidden = true; msg.textContent = 'Incomplete! Run it back.'; SND('brick');
-    missEl.innerHTML = misses.map(m => `<span>✗ ${esc(m)}</span>`).join('');
-    inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+    const miss = () => { misses.push(text); inp.value = ''; sug.hidden = true; msg.textContent = 'Incomplete! Run it back.'; SND('brick');
+      missEl.innerHTML = misses.map(m => `<span>✗ ${esc(m)}</span>`).join('');
+      inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); };
+    liveCheck(q, text, inp, msg, () => done, h => finish(text, h), miss);
   };
 }
 
@@ -543,7 +565,6 @@ function unlimited(fresh = true){
     hud(inf.total);
     app.innerHTML = `<section class="band"><div class="col">${ladderSummary(title, r)}
       <div class="stats"><span>Run points <b>${inf.total}</b></span><span>Best game <b>${inf.best} pts</b></span><span>Games <b>${inf.games}</b></span><span>Best game ever <b>${ever} pts</b></span></div>
-      ${answerIndex(r)}
       <div class="actions"><button class="btn" id="nr">Next game</button><button class="btn ghost" data-go="home">End run</button></div></div></section>`;
     const go = () => { route.clean(); unlimited(false); window.scrollTo(0, 0); };
     document.getElementById('nr').onclick = go; againBar(go); window.scrollTo(0, 0);
