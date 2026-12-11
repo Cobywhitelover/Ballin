@@ -1040,7 +1040,8 @@ function home(){
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
     <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the bench; dig deep for rare answers and climb from the locker room into the Galaxy of Greats. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
-    <div class="ladder">${['air', 'ft', 'layup', 'three', 'elite', 'world', 'one'].map(k => `<span>${chip(LTIERS[k])}<small>${LTIERS[k].pts} pts</small></span>`).join('')}</div></div></section>
+    <div class="ladder">${['air', 'ft', 'layup', 'three', 'elite', 'world', 'one'].map(k => `<span>${chip(LTIERS[k])}<small>${LTIERS[k].pts} pts</small></span>`).join('')}</div>
+    <div class="leg-row">${legacy() ? `<button class="btn ghost leg-btn" data-go="legacy">🏅 ${esc(legacy().name)}'s legacy</button>` : '<button class="btn leg-btn" data-go="legacy">Start Your Legacy</button>'}</div></div></section>
     <section class="band"><div class="wrap">
       ${DAILY_ONLY ? '' : `<div class="soc top"><h2>SPORT OF CHOICE</h2><p>Seven questions from just one sport. Basketball climbs the arena.</p>
         <div class="soc-row">${Object.entries(SPORTS).map(([k, s]) => `<button class="soc-s" data-go="sport-${k}"><span aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.mode}</small><i class="soc-price">${PRICES.sport}</i></button>`).join('')}</div></div>`}
@@ -1132,10 +1133,34 @@ function knockoutSoon(){
 const views = { home, daily, knockout: KNOCKOUT_ON ? knockout : knockoutSoon, unlimited: unlimitedPick, 'unlimited-all': () => unlimited(true), archive };
 if (DAILY_ONLY){ Object.keys(views).forEach(v => { if (v !== 'home' && v !== 'daily') delete views[v]; }); views.unlimited = () => unlimited(true); }
 else Object.keys(SPORTS).forEach(k => { views['unlimited-' + k] = () => unlimitedSport(k, true); });
-views.yoursport = yourSport; views.devupdates = devUpdates; views.leaderboard = leaderboard; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
+views.yoursport = yourSport; views.devupdates = devUpdates; views.leaderboard = leaderboard; views.legacy = legacyPage; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
+/* Start Your Legacy (Max): name + Gmail, required on each device before Unlimited. Kept on the device until the online database is connected. */
+const legacy = () => store.get('legacy', null);
+function legacyPage(){
+  const back = legacyPage.then || 'unlimited', had = legacy() || {};
+  app.innerHTML = `<section class="band"><div class="col legwrap"><h2 class="q td">START YOUR LEGACY</h2>
+    <p class="hint" style="text-align:center">Sign up once on this device to play Unlimited and get your name on the leaderboard.</p>
+    <form id="legf" class="legf" novalidate>
+      <label><span>Your name</span><input id="lgn" maxlength="16" autocomplete="nickname" required value="${esc(had.name || store.get('name', ''))}"></label>
+      <label><span>Gmail</span><input id="lge" type="email" autocomplete="email" placeholder="you@gmail.com" required value="${esc(had.email || '')}"></label>
+      <p class="lgerr" id="lgerr" role="alert"></p>
+      <button class="btn" type="submit">${had.email ? 'Save' : 'Start my legacy'}</button>
+      <p class="hint small">Used for your Ballin profile and the leaderboard. We won't share it.</p>
+    </form>
+    <div class="actions"><button class="btn ghost" data-go="home">Locker room</button></div></div></section>`;
+  document.getElementById('legf').onsubmit = e => {
+    e.preventDefault();
+    const name = document.getElementById('lgn').value.trim(), email = document.getElementById('lge').value.trim().toLowerCase(), err = document.getElementById('lgerr');
+    if (name.length < 2) return err.textContent = 'Enter your name (2+ letters).';
+    if (!/^[^\s@]+@gmail\.com$/.test(email)) return err.textContent = 'Enter a Gmail address (ends in @gmail.com).';
+    store.set('legacy', { name, email, when: Date.now() }); store.set('name', name.slice(0, 12));
+    const to = legacyPage.then; legacyPage.then = null; route(to || 'home');
+  };
+}
 function route(v){
   route.clean(); hud(null); document.body.classList.remove('turf'); ticker();
   if (!views[v] || (SPORT_LOCKED && (v === 'yoursport' || v.startsWith('sport-')))) v = 'home';
+  if (/^unlimited/.test(v) && !legacy()){ legacyPage.then = v; v = 'legacy'; }   // Unlimited needs a legacy on this device
   if (location.hash.slice(1) !== v) history.replaceState(null, '', v === 'home' ? location.pathname : '#' + v);
   if (window.BallinAudio) BallinAudio.music(v === 'home');
   views[v](); window.scrollTo(0, 0);
