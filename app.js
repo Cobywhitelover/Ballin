@@ -514,7 +514,7 @@ function daily(){
     app.innerHTML = `<section class="band"><div class="col">${ladderSummary(practice ? title + ' · Replay' : title, r).replace('<ul class="list">', att + '<ul class="list">')}
       ${practice && off ? `<p class="hint">Replay: your official result today stays <b>${ladderOf(off.pts)[1]} · ${off.pts} pts</b>.</p>` : ''}
       <p class="next">Next daily in <b id="cd">${countdown()}</b></p>
-      <div class="actions three"><button class="btn" data-go="unlimited">Play Unlimited</button><button class="btn ghost" id="again">Replay daily</button><button class="btn ghost" data-go="home">Locker room</button>${cp.html}</div></div></section>`;
+      <div class="actions three"><button class="btn" id="again">Replay daily</button><button class="btn ghost" data-go="home">Locker room</button>${cp.html}</div></div></section>`;
     cp.bind(); startClock();
     document.getElementById('again').onclick = () => ladderScreen(title + ' · Replay', dayQuestions(n), 0, r2 => show(r2, true));
   };
