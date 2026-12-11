@@ -853,7 +853,7 @@ function climbScreen(title, qs, onDone){
   };
   refresh();
   const step = i => {
-    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); return onDone({ pts, plays }); }
+    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); recordHigh(title, pts); return onDone({ pts, plays }); }
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = '';
     askDrive(qb, bar, q, (text, hit) => {
@@ -965,7 +965,7 @@ function ladderScreen(title, qs, base, onDone){
   };
   refresh();
   const step = i => {
-    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); return onDone({ pts, plays }); }
+    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); recordHigh(title, pts); return onDone({ pts, plays }); }
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = ''; scene.untag();
     askDrive(qb, bar, q, (text, hit) => {
@@ -1072,12 +1072,22 @@ const QUOTES = [
   ['Excellence is the gradual result of always striving to do better.', 'Pat Riley']
 ];
 let lastQuote = -1;
+/* high scores per mode, shown in the quote bar (Max). Kept on this device for now. */
+const modeOf = t => /^Ballin #/.test(t) ? 'Daily' : t.replace(/ · (Game \d+|Replay|Your sport).*$/, '').replace(/ · .*$/, '');
+function recordHigh(title, pts){
+  const m = modeOf(title || ''), h = store.get('highs', {});
+  if (!m || !(pts > (h[m] ? h[m].pts : -1))) return;
+  h[m] = { pts, name: (store.get('name', '') || 'YOU').toUpperCase() }; store.set('highs', h);
+}
 function ticker(){   // a fresh random sports quote every time the page changes
   const t = document.getElementById('tick'); if (!t) return;
   // three different quotes scrolling at once (Max), never the same lead quote twice in a row
   const pick = []; while (pick.length < Math.min(3, QUOTES.length)){ const i = Math.floor(Math.random() * QUOTES.length); if (!pick.includes(i) && !(pick.length === 0 && i === lastQuote)) pick.push(i); }
   lastQuote = pick[0];
-  const items = pick.map(i => { const [q, who] = QUOTES[i]; return `<span>"${esc(q)}" <b>— ${esc(who)}</b></span>`; }).join('');
+  const highs = Object.entries(store.get('highs', {})).sort((a, b) => b[1].pts - a[1].pts)
+    .map(([m, h]) => `<span class="hs">HIGH SCORE · ${esc(m.toUpperCase())} <b>${h.pts} PTS — ${esc(h.name)}</b></span>`);
+  const quotes = pick.map(i => { const [q, who] = QUOTES[i]; return `<span>"${esc(q)}" <b>— ${esc(who)}</b></span>`; });
+  const items = (highs.length ? [highs.join(''), ...quotes] : quotes).join('');
   t.innerHTML = `<div class="tk">${items}${items}</div>`;   // two copies so the scroll loops seamlessly
 }
 const KNOCKOUT_ON = false;   // knockout is switched off for now; flip to true to bring it back
@@ -1121,7 +1131,7 @@ function settingsPanel(){
   const slider = (k, label) => `<label class="vs"><span>${label}</span><input type="range" min="0" max="100" value="${Math.round(v[k] * 100)}" data-k="${k}"><b>${Math.round(v[k] * 100)}</b></label>`;
   p.innerHTML = `<div class="setbox"><div class="seth"><h2>SETTINGS</h2><button class="x" id="setx" aria-label="Close settings">✕</button></div>
     <div class="tabs"><button class="tab on" data-t="vol">Volume sliders</button><button class="tab" data-t="faq">Points index</button></div>
-    <div class="tp" data-p="vol">${slider('music', 'Music')}${slider('sfx', 'Sound effects')}${slider('crowd', 'Crowd noise')}<label class="vs fxs"><span>Animation intensity</span><input type="range" min="0" max="2" step="1" value="${FX_LEVEL()}" data-fx="1"><b>${FX_NAMES[FX_LEVEL()]}</b></label><div class="actions"><button class="btn ghost" id="tsnd">Test sound</button><span class="hint" id="tst"></span></div>
+    <div class="tp" data-p="vol"><label class="vs nm"><span>Your name (for high scores)</span><input type="text" maxlength="12" id="pname" placeholder="YOU" value="${esc(store.get('name', ''))}"></label>${slider('music', 'Music')}${slider('sfx', 'Sound effects')}${slider('crowd', 'Crowd noise')}<label class="vs fxs"><span>Animation intensity</span><input type="range" min="0" max="2" step="1" value="${FX_LEVEL()}" data-fx="1"><b>${FX_NAMES[FX_LEVEL()]}</b></label><div class="actions"><button class="btn ghost" id="tsnd">Test sound</button><span class="hint" id="tst"></span></div>
       <p class="hint">Sound starts after your first tap. Music plays on the home screen. No sound? Turn your device volume up, and on an iPhone flip off the silent switch.</p></div>
     <div class="tp pidx" data-p="faq" hidden>${PTS_INDEX()}</div></div>`;
   document.body.appendChild(p);
@@ -1131,6 +1141,7 @@ function settingsPanel(){
   p.querySelectorAll('.tab').forEach(b => b.onclick = () => { p.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); p.querySelectorAll('.tp').forEach(x => x.hidden = x.dataset.p !== b.dataset.t); });
   const ts = p.querySelector('#tsnd'); if (ts) ts.onclick = () => { if (!window.BallinAudio) return; BallinAudio.unlock(); SND('td');
     setTimeout(() => { const st = BallinAudio.state; p.querySelector('#tst').textContent = st === 'running' ? 'Sound is on. Hear the fanfare?' : 'Your browser is blocking sound (' + st + '). Tap again, or open the game in its own tab.'; }, 300); };
+  p.querySelector('#pname').oninput = e => store.set('name', e.target.value.trim().slice(0, 12));
   p.querySelectorAll('input[data-fx]').forEach(r => r.oninput = () => { localStorage.setItem('ballin:fx', r.value); r.nextElementSibling.textContent = FX_NAMES[r.value]; });
   p.querySelectorAll('input[type=range]:not([data-fx])').forEach(r => r.oninput = () => { r.nextElementSibling.textContent = r.value; if (window.BallinAudio){ BallinAudio.setVol(r.dataset.k, r.value / 100); if (r.dataset.k === 'sfx') SND('tick'); if (r.dataset.k === 'crowd') BallinAudio.roar(.3, .6); } });
   addEventListener('keydown', function esc(e){ if (e.key === 'Escape'){ close(); removeEventListener('keydown', esc); } });
