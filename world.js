@@ -289,8 +289,7 @@ window.BallinWorld = (() => {
     const TRAIL = { ft: '#efe3a6', layup: '#46b3ff', three: '#3dff8b', elite: '#ff3a2a', world: '#fff1a8', one: '#ffffff' };
     const GOLD = ['#ffd23f', '#ffffff', '#fff1a8'];
     const hist = [];
-    const RIB = { layup: { c: '143,216,255', a: .85, w: 4, core: true }, elite: { c: '255,58,42', a: .9, w: 6, core: true },
-      world: { c: '255,210,63', a: .85, w: 6, core: true } };
+    const RIB = { layup: { c: '143,216,255', a: .85, w: 4, core: true }, elite: { c: '255,58,42', a: .9, w: 6, core: true } };   // World Class: stars only, no streak (Max)
     const rr0 = () => Math.random() - .5;
     function star(x, y, r, c, rot){ g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = c; g.beginPath();
       for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, rad = i % 2 ? r * .38 : r; g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } g.closePath(); g.fill(); g.restore(); }
@@ -371,7 +370,7 @@ window.BallinWorld = (() => {
         } else { g.fillStyle = `rgba(2,2,8,${dimA})`; g.fillRect(0, 0, bw, BH); }
       }
       if (anim && !anim.landed && kind !== 'air'){   // speed lines streaking past on the way up, more for better answers
-        const n = Math.round(({ ft: 4, layup: 8, three: 12, elite: 18, world: 26, one: 28 }[kind] || 0) * FXK()), col = kind === 'elite' ? '255,90,60' : kind === 'world' || kind === 'one' ? '255,226,120' : '200,230,255';
+        const n = Math.round(({ ft: 4, layup: 8, three: 12, elite: 18, world: 0, one: 28 }[kind] || 0) * FXK()), col = kind === 'elite' ? '255,90,60' : kind === 'world' || kind === 'one' ? '255,226,120' : '200,230,255';
         g.globalCompositeOperation = 'lighter';
         for (let i = 0; i < n; i++){ const r = rnd(i * 13 + 5), x = r() * bw, len = 10 + r() * 30, sp = .25 + r() * .35, y = ((t * sp / 4 + r() * BH * 2) % (BH + len)) - len;
           g.strokeStyle = `rgba(${col},${.18 + r() * .3})`; g.lineWidth = .6 + r() * .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + len); g.stroke(); }
