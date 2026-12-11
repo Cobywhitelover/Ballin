@@ -602,56 +602,46 @@ const HOCKEY_SHARE = .04, HOCKEY_SKIP = .97;
 const isRecent = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); if (!m) return !/\b(19[0-9]{2})\b/.test(q.prompt); return +m[2] >= 2018 && (+m[1] + +m[2]) / 2 >= 2008; };
 const spanOf = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); return m ? [+m[1], +m[2]] : [-1e9, 1e9]; };
 function unlimitedQs(){
+  // Unlimited (Max): every question topic in the pool has the same chance; anything already asked is skipped
+  // until the tab is closed (sessionStorage). Draft-pick questions come up less often.
   const key = 'seen:unl', daily = new Set(dayQuestions(dayNum()).map(q => q.id));
-  let seen = new Set(store.get(key, []));
-  // question families, so every drive is a balanced mix
-  const fam = {
-    hand:    STATIC,                                        // hand-written trivia (teams, champions, records)
-    roster:  ROSTER.filter(q => !q.mates && !q.minor && !cutNation(q)),                  // real team rosters, drafts and squads
-    mates:   ROSTER.filter(q => q.mates),                   // "Name a teammate of LeBron James"
-    awards:  GEN,                                           // award and champion histories
-    trivia:  EXTRA.filter(q => q.cat === 'trivia'),         // teams, positions, pitches, penalties, trophies, bowls...
-    misc:    EXTRA.filter(q => q.cat === 'misc'),           // brands, networks, video games
-    stadium: EXTRA.filter(q => q.cat === 'stadium'),        // stadiums and arenas: kept rare
-    ufc:     EXTRA.filter(q => q.cat === 'ufc')             // UFC roster questions: kept rare
-  };
-  // never the same question twice, and never a near-copy of one already asked:
-  // within one topic (e.g. NBA MVPs, or the Pistons roster), year ranges that overlap a range already asked count as the same question
-  const byId = new Map(); Object.values(fam).forEach(a => a.forEach(q => byId.set(q.id, q)));
+  const ss = { get(){ try { return JSON.parse(sessionStorage.getItem('ballin:' + key)) || []; } catch(e){ return []; } },
+               set(v){ try { sessionStorage.setItem('ballin:' + key, JSON.stringify(v)); } catch(e){} } };
+  let seen = new Set(ss.get());
+  const ALL = [].concat(STATIC, ROSTER.filter(q => !q.minor && !cutNation(q)), GEN, EXTRA);
+  const byTopic = new Map(); ALL.forEach(q => { const t = topicOf(q); if (!byTopic.has(t)) byTopic.set(t, []); byTopic.get(t).push(q); });
+  const byId = new Map(ALL.map(q => [q.id, q]));
+  // year ranges that overlap one already asked in the same topic count as the same question
   const used = new Map();
   const note = q => { const t = topicOf(q); if (!used.has(t)) used.set(t, []); used.get(t).push(spanOf(q)); };
   seen.forEach(id => { const q = byId.get(id); if (q) note(q); });
   const clash = q => { const r = used.get(topicOf(q)); if (!r) return false; const [a, b] = spanOf(q); return r.some(([x, y]) => a <= y && x <= b); };
-  const ok = q => !seen.has(q.id) && !daily.has(q.id) && !clash(q) && !inf.lastTopics.has(topicOf(q));
-  const pool = k => fam[k].filter(ok);
-  const R = Math.random, plan = ['roster', 'roster', 'mates', 'awards', 'awards', R() < .5 ? 'trivia' : 'hand'];
-  // the 7th slot: now and then UFC or a stadium, often a trivia list or brand/network/game, otherwise a teammate or hand-written question
-  const r7 = R();
-  plan.push(r7 < .07 ? 'ufc' : r7 < .17 ? 'stadium' : r7 < .40 ? 'trivia' : r7 < .55 ? 'misc' : r7 < .75 ? 'mates' : 'hand');
-  const picked = [], tp = new Set();
-  const takeOne = k => {
-    const wantH = R() < HOCKEY_SHARE;   // about 1 slot in 20 is hockey, the rest never are
-    for (const q of shuffle(pool(k), R)){
-      if (tp.has(topicOf(q))) continue;
-      if ((q.sport === 'Hockey') !== wantH) continue; 
-      if (!isRecent(q) && R() < .9) continue;   // year-range questions lean recent (Max)
-
-      if (q.kind === 'nation' && R() < (socObscure(q) ? .95 : .7)) continue;   // country-squad questions: rarely     // hockey comes up less often
-      picked.push(q); tp.add(topicOf(q)); note(q); return true;
+  const ok = q => !seen.has(q.id) && !daily.has(q.id) && !clash(q);
+  const R = Math.random, DRAFT = new Set(['draft', 'class1', 'college']);
+  const topics = shuffle([...byTopic.keys()], R), picked = [], tp = new Set();
+  const tryTopic = (t, strict) => {
+    if (tp.has(t) || (strict && inf.lastTopics.has(t))) return false;
+    const list = byTopic.get(t), s0 = list[0];
+    if (strict){
+      if (DRAFT.has(s0.kind) && R() < .88) return false;            // fewer draft questions (Max)
+      if (s0.sport === 'Hockey' && R() < .55) return false;         // hockey stays rare
+      if (s0.kind === 'nation' && R() < (socObscure(s0) ? .95 : .7)) return false;
+      if (s0.cat === 'ufc' && R() < .6) return false;
     }
-    return false;
+    const cands = list.filter(ok); if (!cands.length) return false;
+    const recent = cands.filter(isRecent);
+    if (strict && !recent.length && R() < .8) return false;   // topics that are all old history come up less (Max wants current)
+    from = recent.length && R() < .85 ? recent : cands, q = from[Math.floor(R() * from.length)];   // lean recent
+    picked.push(q); tp.add(t); note(q); return true;
   };
-  // a family that has run dry borrows from the others instead of repeating anything
-  const FALLBACK = ['roster', 'awards', 'trivia', 'mates', 'hand', 'misc', 'stadium', 'ufc'];
-  const take = k => takeOne(k) || FALLBACK.some(takeOne);
-  for (const k of plan) if (!take(k)) break;
-  if (picked.length < PLAYS){                               // everything has been asked: start the whole cycle over
+  for (const strict of [true, false]) for (const t of topics){ if (picked.length >= PLAYS) break; tryTopic(t, strict); }
+  if (picked.length < PLAYS){                               // the whole pool has been asked this session: start over
     seen = new Set(); used.clear(); picked.forEach(note);
-    while (picked.length < PLAYS && take('roster'));
+    for (const t of shuffle([...byTopic.keys()], R)){ if (picked.length >= PLAYS) break; tryTopic(t, false); }
   }
   const qs = shuffle(picked, R);
   qs.forEach(q => seen.add(q.id)); inf.lastTopics = new Set(qs.map(topicOf));
-  store.set(key, [...seen].slice(-6000));
+  ss.set([...seen]);
   return qs;
 }
 function sportQs(k){

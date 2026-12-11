@@ -455,7 +455,7 @@ window.BallinWorld = (() => {
         if (label){ tag.textContent = '\u201C' + label + '\u201D'; tag.className = 'btag k-' + kind; tag.hidden = false; } else tag.hidden = true;
         pts = to; const fast = reduced(); hist.length = 0;
         anim = { from, to, kind, t0: performance.now(), d: fast ? 1 : SPEC[kind] || 1000, hold: fast ? 200 : kind === 'world' || kind === 'one' ? 1100 : 600, done, dir: r0() < .5 ? -1 : 1, landed: false };
-        if ((kind === 'world' || kind === 'one') && !fast) setTimeout(() => kind === 'one' ? flash('ONE OF', 'A KIND') : flash('WORLD', 'CLASS'), anim.d * .6);
+        if (kind === 'one' && !fast) setTimeout(() => flash('ONE OF', 'A KIND'), anim.d * .6);   // no WORLD CLASS flash (Max)
         const lvl = { ft: 0, layup: 1, three: 2, elite: 3, world: 4, one: 4 }[kind];
         if (lvl !== undefined && !fast && window.BallinAudio && BallinAudio.rise) BallinAudio.rise(anim.d * .92, lvl);
       },
