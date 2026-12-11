@@ -609,7 +609,23 @@ const SPORTS = {
 const HOCKEY_SHARE = .04, HOCKEY_SKIP = .97;
 const isRecent = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); if (!m) return !/\b(19[0-9]{2})\b/.test(q.prompt); return +m[2] >= 2018 && (+m[1] + +m[2]) / 2 >= 2008; };
 const spanOf = q => { const m = /:(\d{4})-(\d{4})$/.exec(q.id); return m ? [+m[1], +m[2]] : [-1e9, 1e9]; };
+/* Unlimited runs on the question engine (engine.js): procedural questions, long history, rotation (Max) */
+let engineReady = false;
+function engineQs(){
+  const E = window.BallinEngine; if (!E) return null;
+  if (!engineReady){
+    const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]/g, '');
+    const divisions = EXTRA.filter(q => /^x-d-/.test(q.id) && (q.sport === 'Football' || q.sport === 'Basketball')).map(q => ({ key: q.id, sport: q.sport,
+      name: q.prompt.replace(/^Name a team that has played in the /, '').replace(/^NBA's /, ''), teams: new Set(q.answers.slice(0, q.sport === 'Basketball' ? 5 : 4).map(a => norm(a[0]))) }));
+    E.setup({ pools: [].concat(STATIC, ROSTER.filter(q => !q.minor && !cutNation(q) && q.kind !== 'od'), GEN, EXTRA), divisions });
+    engineReady = true;
+  }
+  const daily = new Set(dayQuestions(dayNum()).map(q => q.id));
+  const qs = E.next(PLAYS, { exclude: daily });
+  return qs.length === PLAYS ? shuffle(qs, Math.random) : null;
+}
 function unlimitedQs(){
+  const eq = engineQs(); if (eq) return eq;
   // Unlimited (Max): every question topic in the pool has the same chance; anything already asked is skipped
   // until the tab is closed (sessionStorage). Draft-pick questions come up less often.
   const key = 'seen:unl', daily = new Set(dayQuestions(dayNum()).map(q => q.id));
