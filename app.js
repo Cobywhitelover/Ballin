@@ -1037,6 +1037,18 @@ function home(){
 
 /* ---------- ticker + routing ---------- */
 const QUOTES = [
+  // meme quotes (Max asked for these alongside the classics)
+  ["IT'S TIME TO GO", 'the internet'],
+  ['THAT TASTES LIKE PROMOTION', 'the internet'],
+  ["We're talkin' about practice.", 'Allen Iverson'],
+  ["I'm just here so I won't get fined.", 'Marshawn Lynch'],
+  ['They are who we thought they were!', 'Dennis Green'],
+  ['Playoffs?! Don\'t talk about playoffs!', 'Jim Mora'],
+  ['You play to win the game!', 'Herm Edwards'],
+  ['Mamba out.', 'Kobe Bryant'],
+  ['Ball don\'t lie.', 'Rasheed Wallace'],
+  ["We want the ball and we're gonna score!", 'Matt Hasselbeck'],
+  ['Do your job.', 'Bill Belichick'],
   ["You miss 100% of the shots you don't take.", 'Wayne Gretzky'],
   ["It ain't over till it's over.", 'Yogi Berra'],
   ['Baseball is ninety percent mental. The other half is physical.', 'Yogi Berra'],
@@ -1061,9 +1073,11 @@ const QUOTES = [
 let lastQuote = -1;
 function ticker(){   // a fresh random sports quote every time the page changes
   const t = document.getElementById('tick'); if (!t) return;
-  let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === lastQuote && QUOTES.length > 1); lastQuote = i;
-  const [q, who] = QUOTES[i], item = `<span>"${esc(q)}" <b>— ${esc(who)}</b></span>`;
-  t.innerHTML = `<div class="tk">${item}${item}${item}${item}</div>`;
+  // three different quotes scrolling at once (Max), never the same lead quote twice in a row
+  const pick = []; while (pick.length < Math.min(3, QUOTES.length)){ const i = Math.floor(Math.random() * QUOTES.length); if (!pick.includes(i) && !(pick.length === 0 && i === lastQuote)) pick.push(i); }
+  lastQuote = pick[0];
+  const items = pick.map(i => { const [q, who] = QUOTES[i]; return `<span>"${esc(q)}" <b>— ${esc(who)}</b></span>`; }).join('');
+  t.innerHTML = `<div class="tk">${items}${items}</div>`;   // two copies so the scroll loops seamlessly
 }
 const KNOCKOUT_ON = false;   // knockout is switched off for now; flip to true to bring it back
 function knockoutSoon(){
