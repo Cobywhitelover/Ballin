@@ -429,12 +429,12 @@ function driveSummary(title, d){
 }
 // answer index (unlimited only): your answer next to the rarest possible answer for every question
 function answerIndex(d){
-  return `<div class="aidx"><h3>Answer index</h3><p class="hint">Your answer vs. the best possible answer for each question.</p>
+  return `<div class="aidx"><h3>Answer index</h3><p class="hint">Your answer vs. the most obscure answer for each question. The rarer the answer, the more points.</p>
     <ol>${d.plays.map(p => { const q = byId[p.id]; if (!q) return '';
       const list = scored(q), best = list[list.length - 1], mi = p.hit ? list.findIndex(a => a.name === p.hit) : -1, mine = list[mi], t = ltierOf(q, p.hit), got = mine && mine.name === best.name;
       return `<li><div class="aq">${esc(q.prompt)}</div>
         <div class="ar"><span class="al">You</span><span class="an">${mine ? `${esc(mine.name)} <small>#${mi + 1} of ${list.length}</small>` : '<i>No answer</i>'}</span>${chip(t)}<b class="ap">${ansPts(q, p.hit)}</b></div>
-        <div class="ar best${got ? ' got' : ''}"><span class="al">Best</span><span class="an">${esc(best.name)}${got ? ' ✓' : ''} <small>#${list.length} of ${list.length}</small></span>${chip(LTIERS.one)}<b class="ap">100</b></div></li>`; }).join('')}</ol></div>`;
+        <div class="ar best${got ? ' got' : ''}"><span class="al">Rarest</span><span class="an">${esc(best.name)}${got ? ' ✓' : ''} <small>#${list.length} of ${list.length}</small></span>${chip(LTIERS.one)}<b class="ap">100</b></div></li>`; }).join('')}</ol></div>`;
 }
 const shareText = (n, r) => ladderShare(`Ballin #${n} 🏆`, r);
 function copyBtn(text, label = 'Copy result'){
