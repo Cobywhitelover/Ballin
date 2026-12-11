@@ -455,7 +455,10 @@ function daily(){
     hud(null);
     const off = store.get(key);
     const cp = copyBtn(shareText(dailyNo(n), off || r), 'Share result');
-    app.innerHTML = `<section class="band"><div class="col">${ladderSummary(practice ? title + ' · Replay' : title, r)}
+    /* First attempt = the official result; Highest attempt = best of every try today (Max) */
+    const best = Math.max(store.get('ladderbest:' + n, 0), off ? off.pts : 0, r.pts); store.set('ladderbest:' + n, best);
+    const att = `<div class="attempts"><div><span>First attempt points</span><b>${off ? off.pts : r.pts}</b></div><div><span>Highest attempt</span><b>${best}</b></div></div>`;
+    app.innerHTML = `<section class="band"><div class="col">${ladderSummary(practice ? title + ' · Replay' : title, r).replace('<ul class="list">', att + '<ul class="list">')}
       ${practice && off ? `<p class="hint">Replay: your official result today stays <b>${ladderOf(off.pts)[1]} · ${off.pts} pts</b>.</p>` : ''}
       <p class="next">Next daily in <b id="cd">${countdown()}</b></p>
       <div class="actions three"><button class="btn" id="again">Play again</button><button class="btn ghost" data-go="home">Locker room</button>${cp.html}</div></div></section>`;
