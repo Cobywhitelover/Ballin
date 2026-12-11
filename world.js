@@ -290,7 +290,7 @@ window.BallinWorld = (() => {
     const GOLD = ['#ffd23f', '#ffffff', '#fff1a8'];
     const hist = [];
     const RIB = { layup: { c: '143,216,255', a: .85, w: 4, core: true }, elite: { c: '255,58,42', a: .9, w: 6, core: true },
-      world: { c: '255,210,63', a: .85, w: 6, core: true }, one: { rainbow: true, w: 8 } };
+      world: { c: '255,210,63', a: .85, w: 6, core: true } };
     const rr0 = () => Math.random() - .5;
     function star(x, y, r, c, rot){ g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = c; g.beginPath();
       for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, rad = i % 2 ? r * .38 : r; g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } g.closePath(); g.fill(); g.restore(); }
@@ -306,14 +306,11 @@ window.BallinWorld = (() => {
       if (kind === 'ft'){ if (R() < .35) parts.push({ x: x + rr0() * 4, wy: wy + 8, vx: rr0() * .3, vy: .3, life: 400, c: '#efe3a6', s: 1 }); return; }
       if (kind === 'layup'){ if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 5, wy: wy + 10, vx: 0, vy: .9, life: 300, c: 'rgba(190,235,255,.8)', s: .8 }); return; }
       if (kind === 'three'){   // big cartoon streak (drawn with the ball) shedding 8-bit cash
-        for (let i = 0; i < 2; i++) parts.push({ x: x + rr0() * 12, wy: wy + 10 + R() * 60, vx: rr0() * .6, vy: .5 + R() * .6, life: 500 + R() * 300, c: R() < .5 ? '#eafff0' : '#3dff8b', s: .8 + R() * 1.1 });
-        if (R() < .3) cash(x, wy + 10 + R() * 40, 1); return; }
+        if (R() < .12) cash(x, wy + 20 + R() * 40, 1); return; }
       if (kind === 'elite'){ for (let i = 0; i < 3; i++) parts.push({ x: x + rr0() * 5, wy: wy + 10, vx: rr0() * 1.2, vy: .8 + R() * 1.2, life: 450, c: ['#ff3a2a', '#ff7a1a', '#ffd23f'][i], s: 2 });
         if (R() < .5) parts.push({ t: 'streak', x: x + rr0() * 10, wy: wy + 6, vx: rr0() * .3, vy: 2, life: 220, c: 'rgba(255,120,90,.9)', s: 1 }); return; }
       if (kind === 'world'){ for (let i = 0; i < 2; i++) parts.push({ t: 'star', x: x + rr0() * 10, wy: wy + 8 + rr0() * 4, vx: rr0() * .8, vy: .3 + R() * .5, life: 900, c: GOLD[Math.floor(R() * 3)], s: 1.6 + R() * 1.8 }); return; }
-      if (kind === 'one'){ for (let i = 0; i < 3; i++) parts.push({ t: R() < .5 ? 'star' : 'dot', x: x + rr0() * 14, wy: wy + 8 + rr0() * 6, vx: rr0() * 2.4, vy: rr0() * 1.6 + .4, life: 1000, c: NEON[Math.floor(R() * 6)], s: 1.4 + R() * 2 });
-        if (R() < .12) bills(x, wy, 1);
-        if (R() < .5) parts.push({ t: 'streak', x: R() * bw, wy: wy - 40 + R() * 80, vx: 0, vy: 2.4, life: 260, c: `hsla(${R() * 360},100%,70%,.8)`, s: 1 }); }
+      if (kind === 'one'){ if (R() < .6) parts.push({ t: 'streak', x: x + (R() < .5 ? -1 : 1) * (10 + R() * 8), wy: wy + 10 + R() * 30, vx: 0, vy: 2.6, life: 220, c: `hsla(${R() * 360},100%,72%,.9)`, s: 1.2 }); }
     }
     // what bursts out where the ball lands, per tier
     // keep only part of the newly added particles at LOW / MID intensity
@@ -338,9 +335,10 @@ window.BallinWorld = (() => {
         shown = anim.from + span * e;
         if (kind === 'air'){ extraY = -Math.sin(Math.min(1, k * 1.4) * Math.PI) * 30; ox = Math.sin(k * 25) * 3 * (1 - k); if (k > .7) sq = Math.sin((k - .7) / .3 * Math.PI) * .8; }
         else if (kind === 'layup'){ ox = Math.sin(k * Math.PI * 4) * 5 * (1 - k); extraY = -Math.sin(k * Math.PI) * 10; }
-        else if (kind === 'three'){ ox = Math.sin(k * Math.PI) * anim.dir * Math.min(10, bw * .04); extraY = -Math.sin(k * Math.PI) * 16; }
+        else if (kind === 'three'){ ox = 0; extraY = -Math.sin(k * Math.PI) * 16; }
         else if (kind === 'elite'){ ox = Math.sin(k * Math.PI * 2) * anim.dir * Math.min(8, bw * .03); extraY = -Math.sin(k * Math.PI) * 22; tint = '#ff3a2a'; }
-        else if (kind === 'world' || kind === 'one'){ ox = Math.sin(k * Math.PI * 4) * 5 * (1 - k); extraY = -Math.sin(k * Math.PI) * 30; tint = '#ffd23f'; }
+        else if (kind === 'world'){ ox = Math.sin(k * Math.PI * 4) * 5 * (1 - k); extraY = -Math.sin(k * Math.PI) * 30; tint = '#ffd23f'; }
+        else if (kind === 'one'){ ox = 0; extraY = -Math.sin(k * Math.PI) * 30; tint = '#ffffff'; }   // straight up, rocket style
         else if (kind === 'ft') extraY = -Math.sin(k * Math.PI) * 6;
         // the better the answer, the darker the world gets on the way up; it lifts once the ball lands
         dimA = (DIM[kind] || 0) * (k < 1 ? Math.min(1, k / (DIM[kind] >= .85 ? .45 : .85)) : Math.max(0, 1 - (el - anim.d) / 450));
@@ -403,21 +401,25 @@ window.BallinWorld = (() => {
           g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke();
           if (rb.core){ g.strokeStyle = `rgba(255,255,255,${f * .6})`; g.lineWidth = rb.w * f * .35; g.beginPath(); g.moveTo(x0, sy(y0)); g.lineTo(x1, sy(y1)); g.stroke(); } }
         g.globalCompositeOperation = 'source-over'; }
-      if (kind === 'three' && hist.length > 3){   // comet: glowing head around the ball and a long tapering tail that fades out
-        const X0 = bw / 2 + bx, Y0 = sy(wy), len = Math.min(190, hist.length * 5), n = 30;
-        const C = []; for (let i = 0; i < n; i++){ const f = i / (n - 1); C.push([X0 + Math.sin(t / 120 + i * .45) * 1.6 * (1 - f), Y0 + len * (1 - f)]); }
-        const tail = (wMax, col) => { const gr = g.createLinearGradient(0, Y0, 0, Y0 + len); gr.addColorStop(0, col(1)); gr.addColorStop(.35, col(.55)); gr.addColorStop(1, col(0));
-          g.fillStyle = gr; g.beginPath();
-          for (let i = 0; i < n; i++){ const f = i / (n - 1), w = .4 + Math.pow(f, 1.4) * wMax; g.lineTo(C[i][0] - w, C[i][1]); }
-          g.arc(X0, Y0, wMax + .4, Math.PI, 0);
-          for (let i = n - 1; i >= 0; i--){ const f = i / (n - 1), w = .4 + Math.pow(f, 1.4) * wMax; g.lineTo(C[i][0] + w, C[i][1]); }
-          g.closePath(); g.fill(); };
-        g.globalCompositeOperation = 'lighter';
-        tail(20, a => `rgba(40,255,130,${.22 * a})`);
-        tail(12, a => `rgba(90,255,160,${.55 * a})`);
-        tail(5.5, a => `rgba(235,255,240,${.95 * a})`);
-        glow(X0, Y0, 30, '#3dff8b', .55 + .15 * Math.sin(t / 70));   // the comet head
+      if (kind === 'three' && hist.length > 3){   // the swish: two neon-green contrails twisting around each other under the ball
+        const X0 = bw / 2 + bx, Y0 = sy(wy), len = Math.min(170, hist.length * 4.5), n = 40;
+        g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        const sg = g.createLinearGradient(0, Y0, 0, Y0 + len); sg.addColorStop(0, 'rgba(61,255,139,.28)'); sg.addColorStop(1, 'rgba(61,255,139,0)');
+        g.fillStyle = sg; g.beginPath(); g.moveTo(X0 - 9, Y0); g.lineTo(X0 + 9, Y0); g.lineTo(X0 + 2, Y0 + len); g.lineTo(X0 - 2, Y0 + len); g.closePath(); g.fill();
+        for (const ph of [0, Math.PI]){
+          for (let i = 1; i < n; i++){ const f0 = (i - 1) / (n - 1), f1 = i / (n - 1);
+            const P = f => [X0 + Math.sin(f * 9 - t / 90 + ph) * (9 * (1 - f) + 1.5), Y0 + 6 + f * len];
+            const [x0, y0] = P(f0), [x1, y1] = P(f1), front = Math.cos(f1 * 9 - t / 90 + ph) > 0, a = (1 - f1) * (front ? 1 : .45);
+            g.strokeStyle = `rgba(${front ? '200,255,220' : '61,255,139'},${a})`; g.lineWidth = (front ? 2.4 : 1.6) * (1 - f1 * .6);
+            g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } }
         g.globalCompositeOperation = 'source-over';
+      }
+      if (kind === 'one' && hist.length > 3){   // One Of A Kind: a straight rainbow trail rocketing up behind the ball
+        const X0 = bw / 2 + bx, Y0 = sy(wy), len = Math.min(260, hist.length * 7), cols = ['#ff3a5a', '#ff9a2a', '#ffe14a', '#3dff8b', '#3fa8ff', '#a24bff'], sw = 2.6;
+        for (let c = 0; c < 6; c++){ const x = X0 + (c - 2.5) * sw; const gr = g.createLinearGradient(0, Y0, 0, Y0 + len);
+          gr.addColorStop(0, cols[c]); gr.addColorStop(.6, cols[c] + 'aa'); gr.addColorStop(1, cols[c] + '00'); g.fillStyle = gr; g.fillRect(x - sw / 2, Y0 + 2, sw + .3, len); }
+        g.globalCompositeOperation = 'lighter'; const gl = g.createLinearGradient(0, Y0, 0, Y0 + len * .7); gl.addColorStop(0, 'rgba(255,255,255,.45)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gl; g.fillRect(X0 - 2.2, Y0 + 2, 4.4, len * .7); g.globalCompositeOperation = 'source-over';
       }
       if (kind === 'ft' && anim){ const el2 = nowT - anim.t0; for (let i = 0; i < 2; i++){ const kk = ((el2 / 520) + i * .5) % 1; g.globalAlpha = (1 - kk) * .9; g.strokeStyle = '#efe3a6'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Yb, 6 + kk * 22, 0, 6.3); g.stroke(); } g.globalAlpha = 1; }
       if (kind === 'one' && anim && !anim.landed && FXL() > 0){ const sh = FXL() === 1 ? 1 : 2.2; g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh); }
