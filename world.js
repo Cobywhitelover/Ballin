@@ -18,6 +18,9 @@ window.BallinWorld = (() => {
   const NEON = ['#29e7ff', '#9b5cff', '#3dff8b', '#ff9f1c', '#ff2e88', '#ffd23f'];
   function rnd(s){ return () => ((s = Math.imul(s ^ s >>> 15, 2246822507) ^ Math.imul(s ^ s >>> 13, 3266489909)) >>> 0) / 4294967296; }
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // animation intensity from settings: 0 LOW, 1 MID, 2 MAX (default)
+  const FXL = () => { const v = +localStorage.getItem('ballin:fx'); return localStorage.getItem('ballin:fx') === null || isNaN(v) ? 2 : Math.max(0, Math.min(2, v)); };
+  const FXK = () => [.25, .6, 1][FXL()];
   const GREATS = [['MESSI', 10, '#8fd0ff', '#0d1b3e', 'soc'], ['MARADONA', 10, '#8fd0ff', '#0d1b3e', 'soc'], ['PELE', 10, '#ffd23f', '#1f5fd1', 'soc'], ['CRUYFF', 14, '#ff8a1c', '#ffffff', 'soc'],
     ['RONALDO', 7, '#d8112d', '#155f2e', 'soc'], ['ZIDANE', 10, '#1f3fb1', '#ffffff', 'soc'], ['JORDAN', 23, '#c8102e', '#111111', 'bb'], ['BRADY', 12, '#14244d', '#c9ccd6', 'fb'],
     ['GRETZKY', 99, '#ff8a1c', '#1f3fd1', 'hk'], ['RUTH', 3, '#f4f4f4', '#14244d', 'bs'], ['KOBE', 24, '#5b2a96', '#ffd23f', 'bb'], ['SERENA', 0, '#ff4f9a', '#111111', 'tn']];
@@ -313,10 +316,12 @@ window.BallinWorld = (() => {
         if (R() < .5) parts.push({ t: 'streak', x: R() * bw, wy: wy - 40 + R() * 80, vx: 0, vy: 2.4, life: 260, c: `hsla(${R() * 360},100%,70%,.8)`, s: 1 }); }
     }
     // what bursts out where the ball lands, per tier
+    // keep only part of the newly added particles at LOW / MID intensity
+    function thin(n0){ const k = FXK(); if (k >= 1) return; const add = parts.splice(n0); for (const p of add) if (Math.random() < k) parts.push(p); }
     function land(kind, x, wy){
       const R = Math.random;
       if (kind === 'air'){ dust(x, wy, 22, 18); return; }
-      const n = { ft: 8, layup: 12, three: 16, elite: 26, world: 34, one: 60 }[kind] || 8;
+      const n = { ft: 8, layup: 12, three: 16, elite: 18, world: 34, one: 60 }[kind] || 8;
       for (let i = 0; i < n; i++){ const a = i / n * 6.283, v = 1 + R() * (kind === 'one' ? 2.6 : 1.4);
         parts.push({ t: kind === 'world' || (kind === 'one' && i % 2) ? 'star' : 'dot', x, wy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: .97, life: 800,
           c: kind === 'one' ? NEON[i % 6] : kind === 'world' ? GOLD[i % 3] : { ft: '#efe3a6', layup: '#8fd8ff', three: '#3dff8b', elite: '#ff3a2a' }[kind], s: kind === 'world' || kind === 'one' ? 2.4 : 1.6 }); }
@@ -339,10 +344,10 @@ window.BallinWorld = (() => {
         else if (kind === 'ft') extraY = -Math.sin(k * Math.PI) * 6;
         // the better the answer, the darker the world gets on the way up; it lifts once the ball lands
         dimA = (DIM[kind] || 0) * (k < 1 ? Math.min(1, k / (DIM[kind] >= .85 ? .45 : .85)) : Math.max(0, 1 - (el - anim.d) / 450));
-        if (k < 1) emit(kind, bw / 2 + ox, yOf(shown) + extraY, k, el);
+        if (k < 1){ const n0 = parts.length; emit(kind, bw / 2 + ox, yOf(shown) + extraY, k, el); thin(n0); }
         if (k >= 1 && !anim.landed){ anim.landed = true; shown = anim.to;
           const bl = { three: 0, elite: 1, world: 2, one: 3 }[kind]; if (bl !== undefined && window.BallinAudio && BallinAudio.boom) BallinAudio.boom(bl);
-          land(kind, bw / 2 + bx, yOf(anim.to));
+          { const n0 = parts.length; land(kind, bw / 2 + bx, yOf(anim.to)); thin(n0); }
           if (kind === 'three' || kind === 'elite' || kind === 'world' || kind === 'one') fx = { kind: kind === 'three' ? 'ring' : kind, t0: nowT, ms: kind === 'world' || kind === 'one' ? 1600 : 900 }; }
         if (el >= anim.d + anim.hold){ const cb = anim.done; anim = null; cb && cb(); }
       } else shown += (pts - shown) * .15;
@@ -368,7 +373,7 @@ window.BallinWorld = (() => {
         } else { g.fillStyle = `rgba(2,2,8,${dimA})`; g.fillRect(0, 0, bw, BH); }
       }
       if (anim && !anim.landed && kind !== 'air'){   // speed lines streaking past on the way up, more for better answers
-        const n = { ft: 4, layup: 8, three: 12, elite: 18, world: 26, one: 28 }[kind] || 0, col = kind === 'elite' ? '255,90,60' : kind === 'world' || kind === 'one' ? '255,226,120' : '200,230,255';
+        const n = Math.round(({ ft: 4, layup: 8, three: 12, elite: 18, world: 26, one: 28 }[kind] || 0) * FXK()), col = kind === 'elite' ? '255,90,60' : kind === 'world' || kind === 'one' ? '255,226,120' : '200,230,255';
         g.globalCompositeOperation = 'lighter';
         for (let i = 0; i < n; i++){ const r = rnd(i * 13 + 5), x = r() * bw, len = 10 + r() * 30, sp = .25 + r() * .35, y = ((t * sp / 4 + r() * BH * 2) % (BH + len)) - len;
           g.strokeStyle = `rgba(${col},${.18 + r() * .3})`; g.lineWidth = .6 + r() * .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + len); g.stroke(); }
@@ -415,7 +420,7 @@ window.BallinWorld = (() => {
         g.globalCompositeOperation = 'source-over';
       }
       if (kind === 'ft' && anim){ const el2 = nowT - anim.t0; for (let i = 0; i < 2; i++){ const kk = ((el2 / 520) + i * .5) % 1; g.globalAlpha = (1 - kk) * .9; g.strokeStyle = '#efe3a6'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Yb, 6 + kk * 22, 0, 6.3); g.stroke(); } g.globalAlpha = 1; }
-      if (kind === 'one' && anim && !anim.landed){ const sh = 2.2; g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh); }
+      if (kind === 'one' && anim && !anim.landed && FXL() > 0){ const sh = FXL() === 1 ? 1 : 2.2; g.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh); }
       const vx = X - lastX, vy = (wy - lastY); lastX = X; lastY = wy;
       const target = anim && !anim.landed && Math.hypot(vx, vy) > .15 ? Math.atan2(vx, -vy) : .45 + Math.sin(t / 1200) * .12;
       ang += (target - ang) * .2;
@@ -425,11 +430,13 @@ window.BallinWorld = (() => {
       footballAt(X, Yb, R, spin, ang, sq, tint);
       if (kind === 'air' && anim && anim.landed) for (let i = 0; i < 3; i++){ const a = t / 180 + i * 2.1; circ(X + Math.cos(a) * 12, Yb - 12 + Math.sin(a) * 3, 1.2, '#d8d4f0'); }
       if (fx){ const k = (nowT - fx.t0) / fx.ms; if (k >= 1) fx = null; else {
-        const rings = fx.kind === 'ring' ? 1 : 3, col = fx.kind === 'elite' ? '#ff3a2a' : fx.kind === 'ring' ? '#ff9f1c' : null;
-        for (let i = 0; i < rings; i++){ const kk = (k + i / rings) % 1; g.globalAlpha = 1 - kk; g.strokeStyle = col || NEON[i % 6]; g.lineWidth = 1.4; g.beginPath(); g.ellipse(X, Yb, 8 + kk * 110, 6 + kk * 70, 0, 0, 6.3); g.stroke(); }
+        const L = FXL(), el2 = fx.kind === 'elite';   // Elite Pull shockwaves toned down (Max): two smaller, fainter rings
+        const rings = Math.max(1, Math.min(fx.kind === 'ring' ? 1 : el2 ? 2 : 3, L + 1)), col = el2 ? '#ff3a2a' : fx.kind === 'ring' ? '#ff9f1c' : null;
+        const sx3 = el2 ? 62 : 110, sy3 = el2 ? 40 : 70, a0 = (el2 ? .55 : 1) * [.5, .75, 1][L];
+        for (let i = 0; i < rings; i++){ const kk = (k + i / rings) % 1; g.globalAlpha = (1 - kk) * a0; g.strokeStyle = col || NEON[i % 6]; g.lineWidth = el2 ? 1.1 : 1.4; g.beginPath(); g.ellipse(X, Yb, 8 + kk * sx3, 6 + kk * sy3, 0, 0, 6.3); g.stroke(); }
         g.globalAlpha = 1;
-        if (fx.kind === 'world' || fx.kind === 'one'){ if (k < .12){ g.fillStyle = `rgba(255,255,255,${.5 * (1 - k / .12)})`; g.fillRect(0, 0, bw, BH); }
-          for (let i = 0; i < 50; i++){ const rx = rnd(i + 3)(), fall = ((nowT - fx.t0) / 5 + rx * 300) % (BH + 20); g.save(); g.translate(rx * bw, fall - 10); g.rotate(i + nowT / 200); g.fillStyle = NEON[i % 6]; g.fillRect(-1.2, -.6, 2.4, 1.2); g.restore(); } } } }
+        if (fx.kind === 'world' || fx.kind === 'one'){ if (k < .12 && L > 0){ g.fillStyle = `rgba(255,255,255,${(L === 1 ? .22 : .5) * (1 - k / .12)})`; g.fillRect(0, 0, bw, BH); }
+          for (let i = 0; i < [0, 22, 50][L]; i++){ const rx = rnd(i + 3)(), fall = ((nowT - fx.t0) / 5 + rx * 300) % (BH + 20); g.save(); g.translate(rx * bw, fall - 10); g.rotate(i + nowT / 200); g.fillStyle = NEON[i % 6]; g.fillRect(-1.2, -.6, 2.4, 1.2); g.restore(); } } } }
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(scan, 'repeat'); g.fillRect(0, 0, canvas.width, canvas.height);
       const v = g.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * .35, canvas.width / 2, canvas.height / 2, canvas.height * .95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,0,20,.4)'); g.fillStyle = v; g.fillRect(0, 0, canvas.width, canvas.height);
       // the tracker follows the ball
