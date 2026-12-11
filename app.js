@@ -1139,7 +1139,7 @@ const legacy = () => store.get('legacy', null);
 function legacyPage(){
   const back = legacyPage.then || 'unlimited', had = legacy() || {};
   app.innerHTML = `<section class="band"><div class="col legwrap"><h2 class="q td">START YOUR LEGACY</h2>
-    <p class="hint" style="text-align:center">Sign up once on this device to play Unlimited and get your name on the leaderboard.</p>
+    <p class="hint" style="text-align:center">Sign up once on this device to access more features, like Unlimited and the leaderboard.</p>
     <form id="legf" class="legf" novalidate>
       <label><span>Your name</span><input id="lgn" maxlength="16" autocomplete="nickname" required value="${esc(had.name || store.get('name', ''))}"></label>
       <label><span>Gmail</span><input id="lge" type="email" autocomplete="email" placeholder="you@gmail.com" required value="${esc(had.email || '')}"></label>
@@ -1207,5 +1207,5 @@ function settingsPanel(){
 }
 document.getElementById('gear').onclick = settingsPanel;
 window.addEventListener('hashchange', () => route(location.hash.slice(1)));
-route(location.hash.slice(1) || 'home');
+route(['legacy', ''].includes(location.hash.slice(1)) ? 'home' : location.hash.slice(1));   /* opening the site lands on home; sign-up only when a feature needs it (Max) */
 }
