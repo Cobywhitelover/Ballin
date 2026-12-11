@@ -195,7 +195,7 @@ function dayQuestions(d){
   const r = rng(d * 977 + 3), hk = rng(d * 131 + 7);
   // from Ballin #345 on, two of the seven are roster questions (earlier dailies keep the mix they were played with)
   if (d >= 344 && ROSTER.length){ const keep = out.splice(0, 3); out.length = 0; topics.clear(); keep.forEach(q => { out.push(q); topics.add(topicOf(q)); });
-    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !(q.minor && d >= NEW_DAY) && !topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); n++; } } }
+    let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !(q.minor && d >= NEW_DAY) && !(q.kind === 'od' && d >= NEW_DAY) && !topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); n++; } } }
   for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short && !q.fresh) : d < NEW_DAY ? GEN.filter(q => !q.fresh) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); } }
   return shuffle(out, r);
 }
@@ -616,7 +616,7 @@ function unlimitedQs(){
   const ss = { get(){ try { return JSON.parse(sessionStorage.getItem('ballin:' + key)) || []; } catch(e){ return []; } },
                set(v){ try { sessionStorage.setItem('ballin:' + key, JSON.stringify(v)); } catch(e){} } };
   let seen = new Set(ss.get());
-  const ALL = [].concat(STATIC, ROSTER.filter(q => !q.minor && !cutNation(q)), GEN, EXTRA);
+  const ALL = [].concat(STATIC, ROSTER.filter(q => !q.minor && !cutNation(q) && q.kind !== 'od')   /* Opening Day questions removed (Max) */, GEN, EXTRA);
   const byTopic = new Map(); ALL.forEach(q => { const t = topicOf(q); if (!byTopic.has(t)) byTopic.set(t, []); byTopic.get(t).push(q); });
   const byId = new Map(ALL.map(q => [q.id, q]));
   // year ranges that overlap one already asked in the same topic count as the same question
