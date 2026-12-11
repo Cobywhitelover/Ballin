@@ -48,38 +48,63 @@ function hud(v){ const el = document.getElementById('hud'); if (!el) return; if 
 
 /* Rarity: answers are ordered most → least common; share follows a Zipf curve.
    Most common answer = 0 pts, rarest answer = 100 pts. */
+/* name suffixes and quoted nicknames don't have to be typed (Jr., Sr., III, 'Night Train') */
+const unsuf = n => n.replace(/["'‘’“”][^"'‘’“”]+["'‘’“”]/g, ' ').replace(/,?\s+(jr|sr|ii|iii|iv|v)\.?$/i, '');
 function scored(q){
   if (q._s) return q._s;
   const w = q.answers.map((_, i) => 1 / Math.pow(i + 1, 0.9)), tot = w.reduce((a, b) => a + b, 0);
   const pmax = w[0] / tot, span = 1 - w[w.length - 1] / w[0];
-  return q._s = q.answers.map((names, i) => { const p = w[i] / tot; return { name: names[0], keys: names.map(norm), pts: Math.round(100 * (1 - p / pmax) / span) }; });
+  return q._s = q.answers.map((names, i) => { const p = w[i] / tot; return { name: names[0], keys: [...new Set(names.flatMap(n => [norm(n), norm(unsuf(n))]))], pts: Math.round(100 * (1 - p / pmax) / span) }; });
 }
+const NICK = (Object.entries({ michael: 'mike mikey', vladimir: 'vlad', christopher: 'chris', christian: 'chris', matthew: 'matt', alexander: 'alex', nicholas: 'nick', thomas: 'tom tommy', james: 'jim jimmy jamie', robert: 'bob bobby rob robbie', william: 'bill billy will willie', daniel: 'dan danny', joseph: 'joe joey', joshua: 'josh', benjamin: 'ben', samuel: 'sam sammy', anthony: 'tony', steven: 'steve', stephen: 'steve', david: 'dave', edward: 'ed eddie', richard: 'rich rick ricky dick', charles: 'charlie chuck', kenneth: 'ken kenny', jonathan: 'jon', johnathan: 'jon', zachary: 'zach zack', jacob: 'jake', patrick: 'pat', timothy: 'tim', gregory: 'greg', andrew: 'andy drew', donald: 'don', ronald: 'ron', lawrence: 'larry', frederick: 'fred', gerald: 'jerry', jeffrey: 'jeff', douglas: 'doug', raymond: 'ray', theodore: 'ted teddy', nathaniel: 'nate', nathan: 'nate', cameron: 'cam', maximilian: 'max', giannis: 'greek' })
+  .flatMap(([full, ss]) => ss.split(' ').map(n => [n, full]))
+  .reduce((m, [n, full]) => (m[n] = [...(m[n] || []), full], m), {}))
+  ;
 function judge(q, text){
-  const t = norm(text || ''); if (!t) return null;
+  const t = norm(text || ''), t2 = norm(unsuf(text || '')); if (!t) return null;
   const list = scored(q);
-  let hit = list.find(a => a.keys.includes(t));
+  let hit = list.find(a => a.keys.includes(t) || a.keys.includes(t2));
   if (!hit) for (const a of list) for (const k of a.keys){
-    const tol = k.length >= 8 ? 2 : k.length >= 5 ? 1 : 0;
+    const tol = k.length >= 13 ? 3 : k.length >= 8 ? 2 : k.length >= 5 ? 1 : 0;
     if (tol && lev(t, k) <= tol){ hit = a; break; }
+  }
+  if (!hit && !judge.nick){   /* short first names: Mike = Michael, Vlad = Vladimir, Chris = Christopher ... */
+    const w = (text || '').trim().split(/\s+/), alt = NICK[(w[0] || '').toLowerCase().replace(/\./g, '')];
+    if (alt && w.length > 1){ judge.nick = true; try { for (const f of alt){ hit = judge(q, [f, ...w.slice(1)].join(' ')); if (hit) break; } } finally { judge.nick = false; } }
   }
   return hit || null;
 }
+
 
 // autofill: when what you've typed is close to (but not quite) a name on the list, offer that name with a question mark
 function suggest(q, text){
   // middle strength (Max): finishes a name once you've typed most of it (70%+, at most one slip), or fixes a
   // misspelled full name; never from a last name alone or a short start of a name
-  const t = norm(text || ''); if (t.length < 5 || judge(q, text)) return null;
+  const t = norm(text || ''); if (t.length < 4 || judge(q, text)) return null;
   let best = null, bd = 99;
+  {
+    const w = norm1(text).split(' '); if (w.length >= 2 && w[0].length >= 2){
+      const first = w[0], rest = w.slice(1).join('');
+      if (rest.length >= 2) for (const a of scored(q)){
+        const nw = norm1(unsuf(a.name)).split(' '); if (nw.length < 2 || nw[0] !== first) continue;
+        const last = nw.slice(1).join(''); if (rest.length >= last.length) continue;
+        const pre = last.slice(0, rest.length);
+        const close = pre === rest || (rest.length >= 3 && lev(rest, pre) <= 1) || (rest.length >= 3 && Math.abs(rest.length - last.length) <= 2 && rest.slice(-2) === last.slice(-2) && lev(rest, last) <= 2);   // rhymes / close
+        if (close){ best = a; break; }
+      }
+    }
+  }
+  if (best) return best;
   for (const a of scored(q)) for (const k of a.keys){
     if (k.length < 6) continue;
     let d = 99;
-    if (t.length >= Math.ceil(k.length * .7) && t.length < k.length) d = lev(t, k.slice(0, t.length)) + .5;   // finishing a name
+    if (t.length >= 6 && t[0] === k[0] && t.length >= Math.ceil(k.length * .7) && t.length < k.length) d = lev(t, k.slice(0, t.length)) + .5;   // finishing a name
     if (Math.abs(t.length - k.length) <= 2) d = Math.min(d, lev(t, k));                                    // fixing a spelling
     if (d <= Math.max(1.5, Math.round(k.length * .2)) && d < bd){ bd = d; best = a; }
   }
   return best;
 }
+const norm1 = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 
 function autofill(inp, host, q){
   const sug = document.createElement('button'); sug.type = 'button'; sug.className = 'sugg'; sug.hidden = true; host.appendChild(sug);
@@ -197,6 +222,11 @@ function dayQuestions(d){
   if (d >= 344 && ROSTER.length){ const keep = out.splice(0, 3); out.length = 0; topics.clear(); keep.forEach(q => { out.push(q); topics.add(topicOf(q)); });
     let n = 0; for (const q of shuffle(ROSTER, rng(d * 613 + 11))){ if (n >= 2) break; if (q.size <= 160 && !cutNation(q) && !(q.minor && d >= NEW_DAY) && !(q.kind === 'od' && d >= NEW_DAY) && !topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); n++; } } }
   for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short && !q.fresh) : d < NEW_DAY ? GEN.filter(q => !q.fresh) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); } }
+  if (d >= NEW_DAY){   /* Max: no questions with fewer than 20 possible answers (new dailies only) */
+    const keep = out.filter(q => q.answers.length >= 20), tp = new Set(keep.map(topicOf));
+    for (const q of shuffle([].concat(STATIC, GEN), rng(d * 389 + 5))){ if (keep.length >= out.length) break; if (q.answers.length >= 20 && !keep.includes(q) && !tp.has(topicOf(q)) && (isRecent(q) || q.sport !== 'Hockey')){ keep.push(q); tp.add(topicOf(q)); } }
+    out.length = 0; out.push(...keep);
+  }
   return shuffle(out, r);
 }
 const dateLabel = d => new Date(EPOCH + (d - 1) * 864e5).toLocaleDateString(undefined, { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' });
@@ -261,6 +291,7 @@ function hintFor(q){
   return a.name.split(' ').map(w => w[0] + w.slice(1).replace(/[A-Za-zÀ-ÿ0-9]/g, '_')).join(' ');
 }
 function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yards ▲', hints = { left: 0 }){
+  q._hinted = false;
   qb.innerHTML = `<span class="cat">${esc(q.sport)}</span><h2 class="qq">${esc(q.prompt)}</h2>
     <p class="qhint">${hint}</p><div class="msg" id="msg" aria-live="polite"></div><div class="misses" id="miss"></div>`;
   bar.innerHTML = `<div class="ring" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" class="rb"/><circle cx="30" cy="30" r="26" class="rf" id="rf" stroke-dasharray="${RING}"/></svg><b id="secs">${SECONDS}</b></div>
@@ -284,7 +315,7 @@ function askDrive(qb, bar, q, onAnswer, hint = '▲ rarer answers gain more yard
   bar.querySelector('#idkb').onclick = () => { if (done) return; SND('click'); finish(null, null); };   // IDK: give up the play, same as the clock running out
   bar.querySelector('#hintb').onclick = () => {
     if (done || hints.left <= 0) return;
-    hints.left--; SND('click');
+    hints.left--; SND('click'); q._hinted = true;   /* a hinted answer tops out at 3 Pointer (Max) */
     const hb = bar.querySelector('#hintb'); hb.disabled = true; hb.querySelector('small').textContent = '0';
     qb.querySelector('.qhint').innerHTML = `HINT: <b class="hintw">${esc(hintFor(q))}</b>`;
     inp.focus();
@@ -396,7 +427,7 @@ function driveScreen(title, qs, base, onDone, opts = {}){
       toast.innerHTML = `<div class="outcome ${t.cls}">${chip(t)}<b>${t === TIERS.one ? (SOC ? 'GOAL' : 'TOUCHDOWN') : yd(res.to - res.from)}</b><b class="opts">+${pp} PTS</b><span>${hit ? esc(hit.name) : 'no answer'}</span></div>`;
       call.className = 'call'; call.textContent = '';
       SND(t.key);
-      const go = t === TIERS.one ? oneOfAKind(arena) : Promise.resolve();
+      const go = Promise.resolve();   /* no One Of A Kind intro (Max) */
       if (t === TIERS.one && !SOC && window.BallinAudio) later(() => BallinAudio.tdCall(), 1500);   // One Of A Kind is a touchdown too: the announcer calls it as TOUCHDOWN flashes up
       go.then(() => field.play(res.from, res.to, t.key, () => {
         field.set({ los: d.ball, ltg: d.ltg, trail: d.trail.slice() });
@@ -461,7 +492,7 @@ function daily(){
     app.innerHTML = `<section class="band"><div class="col">${ladderSummary(practice ? title + ' · Replay' : title, r).replace('<ul class="list">', att + '<ul class="list">')}
       ${practice && off ? `<p class="hint">Replay: your official result today stays <b>${ladderOf(off.pts)[1]} · ${off.pts} pts</b>.</p>` : ''}
       <p class="next">Next daily in <b id="cd">${countdown()}</b></p>
-      <div class="actions three"><button class="btn" id="again">Play again</button><button class="btn ghost" data-go="home">Locker room</button>${cp.html}</div></div></section>`;
+      <div class="actions three"><button class="btn" data-go="unlimited">Play Unlimited</button><button class="btn ghost" id="again">Replay daily</button><button class="btn ghost" data-go="home">Locker room</button>${cp.html}</div></div></section>`;
     cp.bind(); startClock();
     document.getElementById('again').onclick = () => ladderScreen(title + ' · Replay', dayQuestions(n), 0, r2 => show(r2, true));
   };
@@ -491,6 +522,17 @@ function archive(){
 
 /* ---------- UNLIMITED: drive after drive, new questions every drive ---------- */
 const inf = { lastTopics: new Set(), games: 0, total: 0 };
+/* Unlimited quality of life (Max): a Next game button right at the top, and Enter / Space / N starts it */
+function againBar(go){
+  const top = document.createElement('div'); top.className = 'again-top';
+  top.innerHTML = `<button class="btn" type="button">▶ Next game</button><small>or press Enter</small>`;
+  const col = app.querySelector('.col'); col && col.prepend(top);
+  top.querySelector('button').onclick = go;
+  const key = e => { if (e.target.closest && e.target.closest('input,textarea,select')) return; if (['Enter', ' ', 'n', 'N'].includes(e.key)){ e.preventDefault(); go(); } };
+  setTimeout(() => addEventListener('keydown', key), 400);
+  current.cleanup.push(() => removeEventListener('keydown', key));
+  top.querySelector('button').focus({ preventScroll: true });
+}
 function unlimited(fresh = true){
   if (fresh){ inf.games = 0; inf.total = 0; inf.best = 0; }
   const qs = unlimitedQs(); inf.games++;
@@ -503,7 +545,8 @@ function unlimited(fresh = true){
       <div class="stats"><span>Run points <b>${inf.total}</b></span><span>Best game <b>${inf.best} pts</b></span><span>Games <b>${inf.games}</b></span><span>Best game ever <b>${ever} pts</b></span></div>
       ${answerIndex(r)}
       <div class="actions"><button class="btn" id="nr">Next game</button><button class="btn ghost" data-go="home">End run</button></div></div></section>`;
-    document.getElementById('nr').onclick = () => { route.clean(); unlimited(false); };
+    const go = () => { route.clean(); unlimited(false); window.scrollTo(0, 0); };
+    document.getElementById('nr').onclick = go; againBar(go); window.scrollTo(0, 0);
   });
 }
 
@@ -522,7 +565,7 @@ function unlimitedSport(k, fresh = true){
   infS.games++;
   const title = `Unlimited ${sp.name} · Game ${infS.games}`, qs = sportQs(k);
   const next = `<button class="btn" id="nr">Next game</button><button class="btn ghost" data-go="home">End run</button>`;
-  const bind = () => { document.getElementById('nr').onclick = () => { route.clean(); unlimitedSport(k, false); window.scrollTo(0, 0); }; };
+  const bind = () => { const go = () => { route.clean(); unlimitedSport(k, false); window.scrollTo(0, 0); }; document.getElementById('nr').onclick = go; againBar(go); window.scrollTo(0, 0); };
   const stats = () => `<div class="stats"><span>Run total <b>${infS.total}</b></span><span>Games <b>${infS.games}</b></span><span>Best game <b>${infS.best}</b></span>${k === 'soccer' ? `<span>Goals <b>${infS.tds}</b></span>` : ''}</div>`;
   if (k === 'basketball') return climbScreen(title, qs, res => {
     infS.total += res.pts; infS.best = Math.max(infS.best, res.pts);
@@ -632,7 +675,7 @@ function unlimitedQs(){
   const ss = { get(){ try { return JSON.parse(sessionStorage.getItem('ballin:' + key)) || []; } catch(e){ return []; } },
                set(v){ try { sessionStorage.setItem('ballin:' + key, JSON.stringify(v)); } catch(e){} } };
   let seen = new Set(ss.get());
-  const ALL = [].concat(STATIC, ROSTER.filter(q => !q.minor && !cutNation(q) && q.kind !== 'od')   /* Opening Day questions removed (Max) */, GEN, EXTRA);
+  const ALL = [].concat(STATIC, ROSTER.filter(q => !q.minor && !cutNation(q) && q.kind !== 'od')   /* Opening Day questions removed (Max) */, GEN, EXTRA).filter(q => q.answers.length >= 20);   /* 20+ answers (Max) */
   const byTopic = new Map(); ALL.forEach(q => { const t = topicOf(q); if (!byTopic.has(t)) byTopic.set(t, []); byTopic.get(t).push(q); });
   const byId = new Map(ALL.map(q => [q.id, q]));
   // year ranges that overlap one already asked in the same topic count as the same question
@@ -985,12 +1028,12 @@ function ladderScreen(title, qs, base, onDone){
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = ''; scene.untag();
     askDrive(qb, bar, q, (text, hit) => {
-      const name = hit && hit.name, t = ltierOf(q, name), gain = ansPts(q, name), from = pts;
+      const name = hit && hit.name, cap = q._hinted && ['elite', 'world', 'one'].includes(ltierOf(q, name).key), t = cap ? LTIERS.three : ltierOf(q, name), gain = cap ? LTIERS.three.pts : ansPts(q, name), from = pts;
       pts += gain; plays.push({ id: q.id, hit: name || null, pts: gain, tier: t.key }); tiers.push(t);
       arena.classList.add('playing');
       toast.innerHTML = ''; call.className = 'call'; call.textContent = '';
       SND(t.snd);
-      (t === LTIERS.one ? oneOfAKind(arena, '+100 PTS') : Promise.resolve()).then(() => scene.play(from, pts, t.key, () => {
+      Promise.resolve().then(   /* no One Of A Kind intro (Max) */ () => scene.play(from, pts, t.key, () => {
         refresh();
         // the result card with a 4 second countdown bottom left before the next question
         const rb = document.createElement('div'); rb.className = `rbox ${t.cls}`;
@@ -1041,14 +1084,13 @@ function home(){
     <p class="blink">Welcome Player</p>
     <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the bench; dig deep for rare answers and climb from the locker room into the Galaxy of Greats. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
     <div class="ladder">${['air', 'ft', 'layup', 'three', 'elite', 'world', 'one'].map(k => `<span>${chip(LTIERS[k])}<small>${LTIERS[k].pts} pts</small></span>`).join('')}</div>
-    <div class="leg-row">${legacy() ? `<button class="btn ghost leg-btn" data-go="legacy">🏅 ${esc(legacy().name)}'s legacy</button>` : '<button class="btn leg-btn" data-go="legacy">Start Your Legacy</button>'}</div></div></section>
+</div></section>
     <section class="band"><div class="wrap">
       ${DAILY_ONLY ? '' : `<div class="soc top"><h2>SPORT OF CHOICE</h2><p>Seven questions from just one sport. Basketball climbs the arena.</p>
         <div class="soc-row">${Object.entries(SPORTS).map(([k, s]) => `<button class="soc-s" data-go="sport-${k}"><span aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.mode}</small><i class="soc-price">${PRICES.sport}</i></button>`).join('')}</div></div>`}
       <div class="grid${DAILY_ONLY ? ' solo' : ''}">${cards.map(c => `<div class="card${c[5] ? ' soon-card' : ''}${c[0] === 'yoursport' && SPORT_LOCKED ? ' locked-card' : ''}"><h2>${c[1]}${c[0] === 'yoursport' && SPORT_LOCKED ? ' <small class="maint">(UNDER MAINTENANCE)</small>' : ''}</h2><p>${c[2]}</p>
       ${c[0] === 'yoursport' && !SPORT_LOCKED ? `<div class="ys-icons">${Object.entries(SPORTS).map(([k, s]) => `<button class="ys-i" data-go="sport-${k}" title="${esc(s.name)}" aria-label="${esc(s.name)}">${s.icon}</button>`).join('')}</div>` : ''}
       <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : c[0] === 'yoursport' && SPORT_LOCKED ? '<button class="btn" disabled>🔒 Locked</button>' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}${note}</div>
-      <div class="lb-row"><button class="btn lb-btn" data-go="leaderboard">🏆 Leaderboard</button></div>
 
       <div class="hs"><span>Games played <b>${st.played}</b></span><span>Best score <b>${st.best ? st.best + ' pts' : '—'}</b></span><span>Top level <b>${st.best ? ladderOf(st.best)[1].replace(/^THE /, '') : '—'}</b></span></div></div></section>`;
   startClock();
@@ -1133,7 +1175,7 @@ function knockoutSoon(){
 const views = { home, daily, knockout: KNOCKOUT_ON ? knockout : knockoutSoon, unlimited: unlimitedPick, 'unlimited-all': () => unlimited(true), archive };
 if (DAILY_ONLY){ Object.keys(views).forEach(v => { if (v !== 'home' && v !== 'daily') delete views[v]; }); views.unlimited = () => unlimited(true); }
 else Object.keys(SPORTS).forEach(k => { views['unlimited-' + k] = () => unlimitedSport(k, true); });
-views.yoursport = yourSport; views.devupdates = devUpdates; views.leaderboard = leaderboard; views.legacy = legacyPage; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
+views.yoursport = yourSport; views.devupdates = devUpdates; /* leaderboard and email sign-up removed (Max) */ Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
 /* Start Your Legacy (Max): name + Gmail, required on each device before Unlimited. Kept on the device until the online database is connected. */
 const legacy = () => store.get('legacy', null);
 function legacyPage(){
@@ -1160,7 +1202,6 @@ function legacyPage(){
 function route(v){
   route.clean(); hud(null); document.body.classList.remove('turf'); ticker();
   if (!views[v] || (SPORT_LOCKED && (v === 'yoursport' || v.startsWith('sport-')))) v = 'home';
-  if (/^unlimited/.test(v) && !legacy()){ legacyPage.then = v; v = 'legacy'; }   // Unlimited needs a legacy on this device
   if (location.hash.slice(1) !== v) history.replaceState(null, '', v === 'home' ? location.pathname : '#' + v);
   if (window.BallinAudio) BallinAudio.music(v === 'home');
   views[v](); window.scrollTo(0, 0);

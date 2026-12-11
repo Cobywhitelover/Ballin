@@ -27,7 +27,7 @@ window.BALLIN_ROSTER = (() => {
       case 'team': return span ? `Name ${an(L)} ${L} player ${span}` : `Name anyone who has played for ${the(L)}`;
       case 'qb': return span ? `Name ${an(L)} ${L} starting quarterback ${span}` : `Name a starting quarterback in ${L} history`;
       case 'draft': return span ? `Name ${an(L)} ${L} first-round draft pick ${span}` : `Name a first-round draft pick in ${L} history`;
-      case 'college': return span ? `Name ${an(L)} ${L} player drafted into the NFL ${span}` : `Name ${an(L)} ${L} player who was drafted into the NFL`;
+      case 'college': return span ? `Name ${an(L)} ${L} player drafted into the NFL ${span}` : `Name ${an(L)} ${L} player who was drafted into the NFL since 1985`;
       case 'class1': return `Name a player taken in the first round of the ${pool.l}`;
       case 'od': return span ? `Name ${an(L)} ${L} Opening Day starting pitcher ${span}` : `Name a pitcher who started on Opening Day for ${the(L)}`;
       case 'mates': return pool.e === 'NBA' ? `Name a player who was an NBA teammate of ${pool.l}` : `Name a ${pool.e} teammate of ${pool.l}`;

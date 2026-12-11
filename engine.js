@@ -6,7 +6,7 @@
    Public API: window.BallinEngine = { setup(sources), next(n, opts), stats(), describe(q) } */
 window.BallinEngine = (() => {
   const D = window.BALLIN_ROSTER_DATA;
-  const NOW = 2026, MIN = 8, MAX = 400;
+  const NOW = 2026, MIN = 20, MAX = 400;   /* Max: at least 20 possible answers */
   const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]/g, '');
   const the = l => /^(the |Athletics)/.test(l) ? l : 'the ' + l;
   const LEAGUE = { Basketball: 'NBA', Hockey: 'NHL', Football: 'NFL', Baseball: 'MLB' };
@@ -44,21 +44,17 @@ window.BallinEngine = (() => {
     const SINCE = { Basketball: [1990, 2005, 2015], Hockey: [1995, 2010], Baseball: [1990, 2005, 2015], Football: [2012] };
     for (const sport of Object.keys(by)){
       const mp = by[sport], lg = LEAGUE[sport];
-      // 1) "played for both the X and the Y" since a year, every pair of teams in the league
-      for (const since of SINCE[sport]){
-        const pair = new Map();
-        for (const [pl, st] of mp){
-          const teams = [...new Set(st.filter(s => s.b >= since).map(s => s.pool.i))].sort();
-          for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++){
-            const k = teams[i] + '|' + teams[j]; if (!pair.has(k)) pair.set(k, []); pair.get(k).push(pl);
-          }
-        }
-        const pools = new Map(D.pools.map(p => [p.i, p]));
-        for (const [k, pls] of pair){
+      // 1) franchise lifers (replaces "played for both", per Max): "played 8 or more seasons for the X since YEAR"
+      const SINCE = { Basketball: [1990, 2005], Hockey: [1995], Baseball: [1990, 2005], Football: [2012] }[sport] || [];
+      for (const p of D.pools){
+        if (p.s !== sport || p.k !== 'team' || p.z === 'none') continue;
+        const split = p.z === 'split';
+        for (const since of SINCE) for (const n of sport === 'Football' ? [5, 7] : [6, 8, 10]){
+          const pls = [];
+          for (const m of p.m){ let c = 0; for (let k = 1; k < m.length; k += 2){ const a = Math.max(m[k], since), b = split ? m[k + 1] - 1 : m[k + 1]; if (b >= a) c += b - a + 1; } if (c >= n) pls.push(m[0]); }
           if (pls.length < MIN || pls.length > MAX) continue;
-          const [A, B] = k.split('|').map(i => pools.get(i)), yr = ` since ${since}`;   // NFL roster data starts in 2012
-          out.push(lazy({ id: `e:pair:${k}:${since}`, sport, fmt: 'pair', topic: 'e:pair:' + sport, sig: 'pair:' + k, ents: [A.i, B.i], span: [since, NOW], size: pls.length,
-            prompt: `Name a player who played for both ${the(A.l)} and ${the(B.l)}${yr}` }, () => pls));
+          out.push(lazy({ id: `e:loyal:${p.i}:${n}:${since}`, sport, fmt: 'loyal', topic: 'e:loyal:' + sport, sig: 'loyal:' + p.i, ents: [p.i], span: [since, NOW], size: pls.length,
+            prompt: `Name a player who played ${n} or more seasons for ${the(p.l)} since ${since}` }, () => pls));
         }
       }
       // 2) journeymen: "played for N or more NBA teams since YEAR" (only leagues where every team has years, so the list is complete)
@@ -120,7 +116,7 @@ window.BallinEngine = (() => {
   const HIST = 5000, RECENT = 21;   // remember 5,000 questions; the last 3 games set the rotation
   let BANK = [], byFmt = new Map();
   const SPORT_W = { Football: 1, Basketball: 1, Baseball: .9, 'College Football': .55, 'College Basketball': .45, Soccer: .3, Hockey: .08 };
-  const FMT_W = { pair: 1.3, journey: .6, division: .7, roster: 1, franchise: .7, teammates: .8, starters: .5, award: 1, broad: 1.2, 'division-teams': .5, coach: .5, country: .6,
+  const FMT_W = { loyal: 1, journey: .6, division: .7, roster: 1, franchise: .7, teammates: .8, starters: .5, award: 1, broad: 1.2, 'division-teams': .5, coach: .5, country: .6,
                   draft: .15, squad: .12, scored: .15, ufc: .25, classic: .6, trivia: .6, stadium: .3, misc: .4 };
 
   function setup({ pools, divisions = [], keep = () => true }){
@@ -164,7 +160,7 @@ window.BallinEngine = (() => {
         }
         if (!best) continue;
         if (relax < 2 && rng() < [0, 0, 0, .15, .4, .65][levelOf(best)]) continue;   /* harder ones show up less (Max) */
-        if (best.answers.length < MIN && best._fmt !== 'classic') continue;   // too few answers to be fun
+        if (best.answers.length < MIN) continue;   /* too few answers (Max: 20+) */
         picked.push(best); pSig.add(sigOf(best)); entsOf(best).forEach(e => pEnt.add(e)); pFmt.push(best._fmt); pSport.push(best.sport);
       }
     }
