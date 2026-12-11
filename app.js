@@ -126,7 +126,7 @@ const norm1 = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
    from 3 letters, forgives a slip or two, and fixes misspelled full names. Tab or tap fills; arrows pick; Enter on a
    picked name fills it and answers. */
 function suggestions(q, text){
-  const t = norm1(text || ''), tc = t.replace(/ /g, ''); if (tc.length < 3) return [];
+  const t = norm1(text || ''), tc = t.replace(/ /g, ''); if (tc.length < 4) return [];   /* nerfed a little (Max): 4 letters, 2 names, fewer typo matches */
   const out = [], list = scored(q);
   list.forEach((a, rank) => {
     let best = 99;
@@ -141,16 +141,15 @@ function suggestions(q, text){
       const tw = t.split(' ');
       if (tw.length >= 2 && words.length >= 2 && tw[0] === words[0]){ const rest = tw.slice(1).join(''), last = words.slice(1).join('');
         if (rest.length >= 1 && (last.startsWith(rest) || (rest.length >= 3 && lev(rest, last.slice(0, rest.length)) <= 1))) best = Math.min(best, .5); }
-      const slip = tc.length >= 7 ? 2 : tc.length >= 4 ? 1 : 0;
+      const slip = tc.length >= 9 ? 2 : tc.length >= 5 ? 1 : 0;
       if (slip && tc.length < fc.length){ const d = lev(tc, fc.slice(0, tc.length)); if (d <= slip) best = Math.min(best, 2 + d); }
-      if (slip) for (const w of words) if (w.length >= tc.length && tc.length >= 4){ const d = lev(tc, w.slice(0, tc.length)); if (d <= 1) best = Math.min(best, 3 + d); }
       if (Math.abs(tc.length - fc.length) <= 3){ const d = lev(tc, fc); if (d <= Math.max(2, Math.round(fc.length * .25))) best = Math.min(best, 2 + d); }
     }
     if (best < 99) out.push({ a, s: best, rank });
   });
   out.sort((x, y) => x.s - y.s || x.rank - y.rank);
   if (out.length && out[0].s <= 1) for (let k = out.length - 1; k >= 0; k--) if (out[k].s >= 3) out.splice(k, 1);   /* fuzzy word matches only when nothing closer */
-  const seen = new Set(); return out.filter(o => !seen.has(o.a.name) && seen.add(o.a.name)).slice(0, 3).map(o => o.a);
+  const seen = new Set(); return out.filter(o => !seen.has(o.a.name) && seen.add(o.a.name)).slice(0, 2).map(o => o.a);
 }
 function autofill(inp, host, q){
   const box = document.createElement('div'); box.className = 'sugg'; box.hidden = true; box.setAttribute('role', 'listbox'); host.appendChild(box);
