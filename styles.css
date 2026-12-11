@@ -549,3 +549,8 @@ body.home .hero{padding-bottom:8px}
 @media (pointer:coarse){.sugg small{display:none}.sugg .sg{padding:12px 14px;font-size:16px}}
 /* teams in the division, under division questions (Max) */
 .qteams{margin:6px 0 0;font:500 clamp(12px,1.3vw,15px)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#29e7ff;letter-spacing:.3px}
+/* autofill names smaller and more compact (Max) */
+.sugg{min-width:0;padding:3px;gap:1px;border-width:1px;border-radius:8px}
+.sugg .sg{padding:5px 9px;font-size:12px;border-radius:5px}
+.sugg small{font-size:8px;padding:1px 4px}
+@media (pointer:coarse){.sugg .sg{padding:7px 10px;font-size:13px}}
