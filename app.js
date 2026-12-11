@@ -15,6 +15,7 @@ const topicOf = q => q.topic || STATIC_TOPIC[q.id] || q.id;
 const PLAYS = 7, SECONDS = 30, START = 50;          // 7 plays a drive, from the 50-yard line
 // Dev updates on the home page's Developers note: Max's "(X2)" messages, newest first, with when he posted them (Central time)
 const DEV_UPDATES = [
+  { t: 'Dec 10, 2026 · 6:36 PM CT', title: 'Quality of life: animation intensity and audio sliders', text: 'quality of life changes have been added (Animation intensity slider) in the settings bar you may adjust the animation intesity to make the game less in your face. also an audio slider has been added to do the same' },
   { t: 'Dec 10, 2026 · 5:55 PM CT', title: 'Unlimited going pay to play + Your sport coming soon', text: 'Unlimited mode will be pay to play in about a week or so, for 2-5 dollars (Just a heads up) and coming soon is your sport only mode!' },
 ];
 const NEW_DAY = 345;   // pool additions (Dec 2026) only reach dailies from this number on, so dailies already out stay identical
