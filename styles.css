@@ -483,3 +483,4 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 /* WORLD CLASS / ONE OF A KIND flash: much smaller, on one line (Max) */
 .arena>.wc-flash{flex-direction:row;gap:.5em}
 .arena>.wc-flash b{font-size:clamp(14px,2.6vw,28px)}
+.vs.fxs{grid-template-columns:1fr 2fr 48px}.vs.fxs b{font:12px/1 var(--px)}

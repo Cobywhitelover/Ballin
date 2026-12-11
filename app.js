@@ -1079,6 +1079,8 @@ function route(v){
 route.clean = () => { current.cleanup.splice(0).forEach(f => f()); };
 document.addEventListener('click', e => { if (e.target.closest('button, .btn')) SND('click'); const g = e.target.closest('[data-go]'); if (g) route(g.dataset.go); });
 
+const FX_NAMES = ['LOW', 'MID', 'MAX'];
+const FX_LEVEL = () => { const v = localStorage.getItem('ballin:fx'); return v === null || isNaN(+v) ? 2 : Math.max(0, Math.min(2, +v)); };
 /* ---------- settings: volume sliders + points index (gear, top right) ---------- */
 // points index + how answers are scored (replaces the old FAQ, per Max)
 const PTS_INDEX = () => `<h3>Answer tiers</h3>
@@ -1099,7 +1101,7 @@ function settingsPanel(){
   const slider = (k, label) => `<label class="vs"><span>${label}</span><input type="range" min="0" max="100" value="${Math.round(v[k] * 100)}" data-k="${k}"><b>${Math.round(v[k] * 100)}</b></label>`;
   p.innerHTML = `<div class="setbox"><div class="seth"><h2>SETTINGS</h2><button class="x" id="setx" aria-label="Close settings">✕</button></div>
     <div class="tabs"><button class="tab on" data-t="vol">Volume sliders</button><button class="tab" data-t="faq">Points index</button></div>
-    <div class="tp" data-p="vol">${slider('music', 'Music')}${slider('sfx', 'Sound effects')}${slider('crowd', 'Crowd noise')}<div class="actions"><button class="btn ghost" id="tsnd">Test sound</button><span class="hint" id="tst"></span></div>
+    <div class="tp" data-p="vol">${slider('music', 'Music')}${slider('sfx', 'Sound effects')}${slider('crowd', 'Crowd noise')}<label class="vs fxs"><span>Animation intensity</span><input type="range" min="0" max="2" step="1" value="${FX_LEVEL()}" data-fx="1"><b>${FX_NAMES[FX_LEVEL()]}</b></label><div class="actions"><button class="btn ghost" id="tsnd">Test sound</button><span class="hint" id="tst"></span></div>
       <p class="hint">Sound starts after your first tap. Music plays on the home screen. No sound? Turn your device volume up, and on an iPhone flip off the silent switch.</p></div>
     <div class="tp pidx" data-p="faq" hidden>${PTS_INDEX()}</div></div>`;
   document.body.appendChild(p);
@@ -1109,7 +1111,8 @@ function settingsPanel(){
   p.querySelectorAll('.tab').forEach(b => b.onclick = () => { p.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); p.querySelectorAll('.tp').forEach(x => x.hidden = x.dataset.p !== b.dataset.t); });
   const ts = p.querySelector('#tsnd'); if (ts) ts.onclick = () => { if (!window.BallinAudio) return; BallinAudio.unlock(); SND('td');
     setTimeout(() => { const st = BallinAudio.state; p.querySelector('#tst').textContent = st === 'running' ? 'Sound is on. Hear the fanfare?' : 'Your browser is blocking sound (' + st + '). Tap again, or open the game in its own tab.'; }, 300); };
-  p.querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { r.nextElementSibling.textContent = r.value; if (window.BallinAudio){ BallinAudio.setVol(r.dataset.k, r.value / 100); if (r.dataset.k === 'sfx') SND('tick'); if (r.dataset.k === 'crowd') BallinAudio.roar(.3, .6); } });
+  p.querySelectorAll('input[data-fx]').forEach(r => r.oninput = () => { localStorage.setItem('ballin:fx', r.value); r.nextElementSibling.textContent = FX_NAMES[r.value]; });
+  p.querySelectorAll('input[type=range]:not([data-fx])').forEach(r => r.oninput = () => { r.nextElementSibling.textContent = r.value; if (window.BallinAudio){ BallinAudio.setVol(r.dataset.k, r.value / 100); if (r.dataset.k === 'sfx') SND('tick'); if (r.dataset.k === 'crowd') BallinAudio.roar(.3, .6); } });
   addEventListener('keydown', function esc(e){ if (e.key === 'Escape'){ close(); removeEventListener('keydown', esc); } });
 }
 document.getElementById('gear').onclick = settingsPanel;
