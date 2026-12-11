@@ -901,7 +901,9 @@ const LTIERS = {
 // Walking down the list from the most familiar name, the answers that soak up the first 30% of guesses are Airballs,
 // the next 20% Free Throws, then 16% Layups, 12% 3 Pointers, 10% Elite Pulls, and the last 12% World Class.
 // The single rarest answer is One Of A Kind. No answer scores 0.
-const LCUTS = [[.30, 'air'], [.50, 'ft'], [.66, 'layup'], [.78, 'three'], [.88, 'elite']];
+// every cutoff raised 2.7% (Max, Dec 2026) so each higher tier takes a slightly rarer answer
+const LCUT_HARDER = 1.027;
+const LCUTS = [[.30, 'air'], [.50, 'ft'], [.66, 'layup'], [.78, 'three'], [.88, 'elite']].map(([v, k]) => [Math.min(.985, v * LCUT_HARDER), k]);
 function ladderKey(q, hitName){
   if (!q || !hitName) return null;
   const list = scored(q), i = list.findIndex(a => a.name === hitName); if (i < 0) return null;
