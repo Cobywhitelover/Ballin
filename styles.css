@@ -480,3 +480,6 @@ body.turf .top,body.turf .ticker,body.turf .foot{display:none}
 /* 8-bit result icons, smaller (Max) */
 .rbox .ri{font-size:0;line-height:0}
 .rbox .ri .pix{width:clamp(26px,3.4vw,38px);height:auto;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
+/* WORLD CLASS / ONE OF A KIND flash: much smaller, on one line (Max) */
+.arena>.wc-flash{flex-direction:row;gap:.5em}
+.arena>.wc-flash b{font-size:clamp(14px,2.6vw,28px)}
