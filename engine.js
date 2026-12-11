@@ -159,10 +159,11 @@ window.BallinEngine = (() => {
           if (!relax && (seenId.has(q.id) || clash(q))) continue;
           if (relax < 2 && seenId.has(q.id)) continue;
           const ent = entsOf(q); if (ent.some(e => pEnt.has(e))) continue;
-          const w = eraW(q) * (ent.some(e => recentEnt.has(e)) && !relax ? .2 : 1) * (recentSig.has(sigOf(q)) && !relax ? .3 : 1) * (.5 + rng());
+          const w = eraW(q) * [0, 1.3, 1.1, .75, .3, .12][levelOf(q)] *   /* Max: harder questions less often */ (ent.some(e => recentEnt.has(e)) && !relax ? .2 : 1) * (recentSig.has(sigOf(q)) && !relax ? .3 : 1) * (.5 + rng());
           if (w > bw){ bw = w; best = q; }
         }
         if (!best) continue;
+        if (relax < 2 && rng() < [0, 0, 0, .15, .4, .65][levelOf(best)]) continue;   /* harder ones show up less (Max) */
         if (best.answers.length < MIN && best._fmt !== 'classic') continue;   // too few answers to be fun
         picked.push(best); pSig.add(sigOf(best)); entsOf(best).forEach(e => pEnt.add(e)); pFmt.push(best._fmt); pSport.push(best.sport);
       }
