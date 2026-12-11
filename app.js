@@ -15,7 +15,7 @@ const topicOf = q => q.topic || STATIC_TOPIC[q.id] || q.id;
 const PLAYS = 7, SECONDS = 30, START = 50;          // 7 plays a drive, from the 50-yard line
 // Dev updates on the home page's Developers note: Max's "(X2)" messages, newest first, with when he posted them (Central time)
 const DEV_UPDATES = [
-  { t: 'Dec 10, 2026 · 5:55 PM CT', text: 'Unlimited mode will be pay to play in about a week or so, for 2-5 dollars (Just a heads up) and coming soon is your sport only mode!' },
+  { t: 'Dec 10, 2026 · 5:55 PM CT', title: 'Unlimited going pay to play + Your sport coming soon', text: 'Unlimited mode will be pay to play in about a week or so, for 2-5 dollars (Just a heads up) and coming soon is your sport only mode!' },
 ];
 const NEW_DAY = 345;   // pool additions (Dec 2026) only reach dailies from this number on, so dailies already out stay identical
 const EPOCH = Date.UTC(2026, 0, 1);                 // Ballin #1 = Jan 1 2026 (UTC)
@@ -461,6 +461,18 @@ function daily(){
 function bumpStats(r){ const s = store.get('stats', { played: 0 }); s.played++; s.best = Math.max(s.best || 0, r.pts); store.set('stats', s); }
 let clock = null;
 function startClock(){ clearInterval(clock); clock = setInterval(() => { const el = document.getElementById('cd'); if (!el) return clearInterval(clock); el.textContent = countdown(); if (countdown() === '00:00:00') setTimeout(() => route('daily'), 1500); }, 1000); }
+/* ---------- DEV UPDATES: a little forum board of Max's (X2) posts ---------- */
+function devUpdates(){
+  const posts = DEV_UPDATES.map((u, i) => `<article class="fpost${i === 0 ? ' pinned' : ''}">
+      <aside class="fauthor"><div class="favatar" aria-hidden="true">B</div><b>Ballin.io</b><span class="fbadge">DEV</span><small>Posts: ${DEV_UPDATES.length}</small></aside>
+      <div class="fbody"><header><h3>${i === 0 ? '<span class="fpin">📌 PINNED</span>' : ''}${esc(u.title || 'Dev update')}</h3><time>${esc(u.t)}</time></header>
+        <p>${esc(u.text)}</p><footer><span>#${DEV_UPDATES.length - i}</span><span class="freply">Replies coming soon</span></footer></div></article>`).join('');
+  app.innerHTML = `<section class="band forum"><div class="fcrumbs"><button class="flink" data-go="home">Ballin</button> › <span>Forum</span> › <b>Dev updates</b></div>
+    <div class="fhead"><div><h2>Dev updates</h2><p>News straight from the developers: what changed, what's next, and what's coming soon.</p></div>
+      <div class="fstats"><b>${DEV_UPDATES.length}</b><small>${DEV_UPDATES.length === 1 ? 'POST' : 'POSTS'}</small></div></div>
+    ${posts || '<p class="fnone">No updates yet. Check back soon.</p>'}
+    <div class="actions"><button class="btn" data-go="home">Back home</button></div></section>`;
+}
 function archive(){
   app.innerHTML = `<section class="band"><div class="col soon"><h2 class="q">Past puzzles</h2><p class="big-soon">COMING SOON!</p>
     <p class="hint">Replaying every daily drive you missed is on the way.</p><div class="actions"><button class="btn" data-go="daily">Play today's daily</button></div></div></section>`;
@@ -904,7 +916,17 @@ const LADDER = [
   [351, 'THE GALAXY OF GREATS', 'floating among the legends.'],
   [450, 'OUTER SPACE', 'out of this world. say hi to the shuttle.']
 ];
-const RESULT_ICON = { air: '💨', ft: '🎯', layup: '🏀', three: '👌', elite: '🔥', world: '⭐', one: '🌈' };
+// small 8-bit result icons (Max): 9x9 pixel sprites drawn as crisp SVG squares
+const PIX = (rows, pal) => `<svg class="pix" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${rows.map((r, y) => [...r].map((c, x) => pal[c] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[c]}"/>` : '').join('')).join('')}</svg>`;
+const RESULT_ICON = {
+  air: PIX(['.........', '...aa....', '..abba.a.', '.abbbbaba', 'abbbbbbba', 'abbbbbbba', '.abbbbba.', '..aaaaa..', '.........'], { a: '#6f685c', b: '#b7ad9a' }),
+  ft: PIX(['..aaaaa..', '.abbbbba.', 'abaaaaaba', 'aba...aba', 'aba.c.aba', 'aba...aba', 'abaaaaaba', '.abbbbba.', '..aaaaa..'], { a: '#efe3a6', b: '#8a7d3a', c: '#ff5a5a' }),
+  layup: PIX(['..aaaaa..', '.abbcbba.', 'abbbcbbba', 'acccccccа', 'abbbcbbba', 'abbbcbbba', '.abbcbba.', '..aaaaa..', '.........'].map(r => r.replace('а', 'a')), { a: '#5a2a0a', b: '#ff8a2a', c: '#5a2a0a' }),
+  three: PIX(['.........', 'aaaaaaaaa', 'abbbbbbba', 'abccbccba', 'abbcbcbba', 'abccbccba', 'abbbbbbba', 'aaaaaaaaa', '.........'], { a: '#0f4a1f', b: '#3fbf5c', c: '#eaffd0' }),
+  elite: PIX(['....a....', '...aa....', '...aba...', '..abba.a.', '.abbcbaa.', '.abccbba.', 'abccccba.', 'abcdddcba', '.aaaaaaa.'].map(r => r.length < 9 ? r + '.' : r), { a: '#c81a0a', b: '#ff3a2a', c: '#ff9a2a', d: '#ffe080' }),
+  world: PIX(['....a....', '....a....', '...aba...', 'aaabbbaaa', '.abbbbba.', '..abbba..', '.abbabba.', '.aba.aba.', '.a.....a.'], { a: '#c98a00', b: '#ffd23f' }),
+  one: PIX(['.........', '..aaaaa..', '.abbbbba.', 'abcccccba', 'abcdddcba', 'bcd...dcb', 'cd.....dc', 'd.......d', '.........'], { a: '#ff3a5a', b: '#ffb02a', c: '#3dff8b', d: '#3fa8ff' })
+};
 const RESULT_LINE = { air: 'Everybody said that one. Dig deeper.', ft: 'On the board, but plenty of people knew it.', layup: 'A solid pull from real fans.', three: 'From downtown. Not many went there.', elite: 'Elite. Most people never think of that.', world: 'A true deep cut. Almost nobody goes this far.', one: 'The rarest answer on the list. Nobody else had it.' };
 // the tier a saved play was awarded: stored with the play; older saves fall back to the tier worth those points,
 // else the old point bands, so a label never disagrees with its points
@@ -992,7 +1014,7 @@ function home(){
     ['yoursport', 'Your sport', `Pick basketball, baseball, football, hockey or soccer (You're the Manager). ${PRICES.sport} a sport or ${PRICES.allSports} for all five.`, `${PRICES.sport} / ${PRICES.allSports}`, 'Pick a sport'],
     ['knockout', 'Knockout', 'You versus five CPUs. The lowest score each round goes home.', 'COMING SOON!', '', true]
   ].slice(0, DAILY_ONLY ? 3 : 4);
-  const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><details class="devup"><summary>Dev updates</summary>${DEV_UPDATES.length ? `<ul>${DEV_UPDATES.map(u => `<li><time>${esc(u.t)}</time>${esc(u.text)}</li>`).join('')}</ul>` : '<p class="none">No updates yet.</p>'}</details><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
+  const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><button class="devup-btn" data-go="devupdates">Dev updates${DEV_UPDATES.length ? ` <em>${DEV_UPDATES.length}</em>` : ''}</button><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
     <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the bench; dig deep for rare answers and climb from the locker room all the way to outer space. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
@@ -1046,7 +1068,7 @@ function knockoutSoon(){
 const views = { home, daily, knockout: KNOCKOUT_ON ? knockout : knockoutSoon, unlimited: unlimitedPick, 'unlimited-all': () => unlimited(true), archive };
 if (DAILY_ONLY){ Object.keys(views).forEach(v => { if (v !== 'home' && v !== 'daily') delete views[v]; }); views.unlimited = () => unlimited(true); }
 else Object.keys(SPORTS).forEach(k => { views['unlimited-' + k] = () => unlimitedSport(k, true); });
-views.yoursport = yourSport; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
+views.yoursport = yourSport; views.devupdates = devUpdates; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
 function route(v){
   route.clean(); hud(null); document.body.classList.remove('turf'); ticker();
   if (!views[v] || (SPORT_LOCKED && (v === 'yoursport' || v.startsWith('sport-')))) v = 'home';
