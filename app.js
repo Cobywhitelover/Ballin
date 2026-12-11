@@ -168,8 +168,13 @@ function placePts(q, hitName){
   return i === list.length - 1 ? 1000 : Math.max(1, Math.round(110 * (i + 1) / list.length));
 }
 
-/* ---------- daily schedule (UTC, rolls over every 24h; no question repeats until the whole bank is used) ---------- */
-const dayNum = (ms = Date.now()) => Math.floor((ms - EPOCH) / 864e5);
+/* ---------- daily schedule (midnight Central, rolls over every day; no question repeats until the whole bank is used) ---------- */
+// Since Dec 2026 the daily resets at midnight Central time (America/Chicago, so CST/CDT), per Max.
+// The day number is the Chicago calendar date counted from Jan 1 2026, plus one, so the puzzle that went live
+// at 00:00 UTC on Dec 11 (Ballin #2) simply stays up until midnight Central, and nothing is skipped or repeated.
+const CT_FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+const ctParts = ms => { const o = {}; CT_FMT.formatToParts(new Date(ms)).forEach(p => { if (p.type !== 'literal') o[p.type] = +p.value; }); return o; };
+const dayNum = (ms = Date.now()) => { const c = ctParts(ms); return Math.round((Date.UTC(c.year, c.month - 1, c.day) - EPOCH) / 864e5) + 1; };
 // 7 questions with no two from the same history: `nStatic` hand-written ones, the rest generated
 function pick7(r, statics, gens, nStatic = 4){
   const out = [], topics = new Set(), add = q => { out.push(q); topics.add(topicOf(q)); };
@@ -194,8 +199,8 @@ function dayQuestions(d){
   for (const q of shuffle(d < 344 ? GEN.filter(q => !q.short && !q.fresh) : d < NEW_DAY ? GEN.filter(q => !q.fresh) : GEN, r)){ if (out.length >= PLAYS) break; if (!topics.has(topicOf(q)) && (d < 344 || (isRecent(q) && (q.sport !== 'Hockey' || hk() > HOCKEY_SKIP)))){ out.push(q); topics.add(topicOf(q)); } }
   return shuffle(out, r);
 }
-const dateLabel = d => new Date(EPOCH + d * 864e5).toLocaleDateString(undefined, { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' });
-function countdown(){ const ms = EPOCH + (dayNum() + 1) * 864e5 - Date.now(); const h = Math.floor(ms/36e5), m = Math.floor(ms%36e5/6e4), s = Math.floor(ms%6e4/1e3);
+const dateLabel = d => new Date(EPOCH + (d - 1) * 864e5).toLocaleDateString(undefined, { timeZone:'UTC', month:'short', day:'numeric', year:'numeric' });
+function countdown(){ const now = Date.now(), c = ctParts(now), ms = 864e5 - ((c.hour % 24) * 3600 + c.minute * 60 + c.second) * 1000 - now % 1000;   /* until midnight Central */ const h = Math.floor(ms/36e5), m = Math.floor(ms%36e5/6e4), s = Math.floor(ms%6e4/1e3);
   return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
 
 /* ---------- one question in a card (knockout): 30s clock, keep guessing until correct or time runs out ---------- */
@@ -1105,7 +1110,7 @@ const PTS_INDEX = () => `<h3>Answer tiers</h3>
   <p>Every question has a list of correct answers ranked by familiarity, from the names everyone knows to the deepest cuts. The ranking uses real data (years with the team, honors, Hall of Fame status, caps, goals and draft position), how often a name shows up in everyday English text, and a hand review of the most played questions.</p>
   <p>From that ranking we estimate what share of players would give each answer, the way Krillions sorts answers by how many people say them. The answers that would take the first 30% of guesses are Airballs, the next 20% Free Throws, then 16% Layups, 12% 3 Pointers, 10% Elite Pulls and the last 12% World Class. The single rarest answer is One Of A Kind. So on a list of 50, only the 3 or 4 biggest names are Airballs, and roughly the bottom third is World Class.</p>
   <p>Answers are forgiving: small typos are accepted (one for names of 5+ letters, two for 8+), and a close name pops up with a question mark so you can fill it in. A wrong answer lets you try again until the clock runs out. HINT shows the first letters of a deep cut, and IDK skips the question for 0 points.</p>
-  <p>The daily climb changes every day at midnight UTC, and everyone gets the same 7 questions. Soccer and basketball keep their own scoring.</p>`;
+  <p>The daily climb changes every day at midnight Central time (CT), and everyone gets the same 7 questions. Soccer and basketball keep their own scoring.</p>`;
 function settingsPanel(){
   if (document.getElementById('setp')) return;
   const v = window.BallinAudio ? BallinAudio.vol : { music: .5, sfx: .7, crowd: .4 };
