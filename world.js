@@ -437,7 +437,7 @@ window.BallinWorld = (() => {
         for (let i = 0; i < rings; i++){ const kk = (k + i / rings) % 1; g.globalAlpha = (1 - kk) * a0; g.strokeStyle = col || (wc ? golds[i % 3] : NEON[i % 6]); g.lineWidth = el2 ? 1.1 : 1.4; g.beginPath(); g.ellipse(X, Yb, 8 + kk * sx3, 6 + kk * sy3, 0, 0, 6.3); g.stroke(); }
         g.globalAlpha = 1;
         if (fx.kind === 'world' || fx.kind === 'one'){ if (k < .12 && L > 0){ g.fillStyle = `rgba(255,255,255,${(L === 1 ? .22 : .5) * (1 - k / .12)})`; g.fillRect(0, 0, bw, BH); }
-          for (let i = 0; i < [0, 22, 50][L]; i++){ const rx = rnd(i + 3)(), fall = ((nowT - fx.t0) / 5 + rx * 300) % (BH + 20); g.save(); g.translate(rx * bw, fall - 10); g.rotate(i + nowT / 200); g.fillStyle = NEON[i % 6]; g.fillRect(-1.2, -.6, 2.4, 1.2); g.restore(); } } } }
+          for (let i = 0; i < (wc ? 0 : [0, 22, 50][L]); i++){   /* no confetti stripes on World Class (Max) */ const rx = rnd(i + 3)(), fall = ((nowT - fx.t0) / 5 + rx * 300) % (BH + 20); g.save(); g.translate(rx * bw, fall - 10); g.rotate(i + nowT / 200); g.fillStyle = NEON[i % 6]; g.fillRect(-1.2, -.6, 2.4, 1.2); g.restore(); } } } }
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(scan, 'repeat'); g.fillRect(0, 0, canvas.width, canvas.height);
       const v = g.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * .35, canvas.width / 2, canvas.height / 2, canvas.height * .95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,0,20,.4)'); g.fillStyle = v; g.fillRect(0, 0, canvas.width, canvas.height);
       // the tracker follows the ball
