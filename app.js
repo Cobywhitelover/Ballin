@@ -1103,8 +1103,8 @@ function home(){
   const note = `<div class="card note-card"><h2>Developers note</h2><p>This game is still under development, what you are playing is miles away from our final product, enjoy!</p><button class="devup-btn" data-go="devupdates">Dev updates${DEV_UPDATES.length ? ` <em>${DEV_UPDATES.length}</em>` : ''}</button><p class="sig">-Ballin.io</p></div>`;   // always the last box (bottom right)
   app.innerHTML = `<section class="hero"><div class="wrap"><h1>BALLIN<span>.</span></h1>
     <p class="blink">Welcome Player</p>
-    <p>Every answer scores up to 100 points. Name the obvious and you'll barely leave the bench; dig deep for rare answers and climb from the locker room into the Galaxy of Greats. Rumor has it the rarest answer of all does something special. Next daily in <b id="cd">${countdown()}</b></p>
-    <div class="ladder">${['air', 'ft', 'layup', 'three', 'elite', 'world', 'one'].map(k => `<span>${chip(LTIERS[k])}<small>${LTIERS[k].pts} pts</small></span>`).join('')}</div>
+    <p class="hero-tag">Name the rarest answer you can. Next daily in <b id="cd">${countdown()}</b></p>
+    <p class="stage-note">(Early Access Testing)</p>
 </div></section>
     <section class="band"><div class="wrap">
       ${DAILY_ONLY ? '' : `<div class="soc top"><h2>SPORT OF CHOICE</h2><p>Seven questions from just one sport. Basketball climbs the arena.</p>
@@ -1223,6 +1223,7 @@ function legacyPage(){
 function route(v){
   route.clean(); hud(null); document.body.classList.remove('turf'); ticker();
   if (!views[v] || (SPORT_LOCKED && (v === 'yoursport' || v.startsWith('sport-')))) v = 'home';
+  document.body.classList.toggle('home', v === 'home');   /* home page: no top banner, just the settings button (Max) */
   if (location.hash.slice(1) !== v) history.replaceState(null, '', v === 'home' ? location.pathname : '#' + v);
   if (window.BallinAudio) BallinAudio.music(v === 'home');
   views[v](); window.scrollTo(0, 0);
