@@ -853,7 +853,7 @@ function climbScreen(title, qs, onDone){
   };
   refresh();
   const step = i => {
-    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); recordHigh(title, pts); return onDone({ pts, plays }); }
+    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); recordHigh(title, pts); recordBoard(title, pts); return onDone({ pts, plays }); }
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = '';
     askDrive(qb, bar, q, (text, hit) => {
@@ -965,7 +965,7 @@ function ladderScreen(title, qs, base, onDone){
   };
   refresh();
   const step = i => {
-    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); recordHigh(title, pts); return onDone({ pts, plays }); }
+    if (i >= qs.length){ document.body.classList.remove('turf'); window.scrollTo(0, 0); recordHigh(title, pts); recordBoard(title, pts); return onDone({ pts, plays }); }
     const q = qs[i];
     arena.classList.remove('playing'); toast.innerHTML = ''; scene.untag();
     askDrive(qb, bar, q, (text, hit) => {
@@ -1031,6 +1031,7 @@ function home(){
       <div class="grid${DAILY_ONLY ? ' solo' : ''}">${cards.map(c => `<div class="card${c[5] ? ' soon-card' : ''}${c[0] === 'yoursport' && SPORT_LOCKED ? ' locked-card' : ''}"><h2>${c[1]}${c[0] === 'yoursport' && SPORT_LOCKED ? ' <small class="maint">(UNDER MAINTENANCE)</small>' : ''}</h2><p>${c[2]}</p>
       ${c[0] === 'yoursport' && !SPORT_LOCKED ? `<div class="ys-icons">${Object.entries(SPORTS).map(([k, s]) => `<button class="ys-i" data-go="sport-${k}" title="${esc(s.name)}" aria-label="${esc(s.name)}">${s.icon}</button>`).join('')}</div>` : ''}
       <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : c[0] === 'yoursport' && SPORT_LOCKED ? '<button class="btn" disabled>🔒 Locked</button>' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}${note}</div>
+      <div class="lb-row"><button class="btn lb-btn" data-go="leaderboard">🏆 Leaderboard</button></div>
 
       <div class="hs"><span>Games played <b>${st.played}</b></span><span>Best score <b>${st.best ? st.best + ' pts' : '—'}</b></span><span>Top level <b>${st.best ? ladderOf(st.best)[1].replace(/^THE /, '') : '—'}</b></span></div></div></section>`;
   startClock();
@@ -1079,6 +1080,23 @@ function recordHigh(title, pts){
   if (!m || !(pts > (h[m] ? h[m].pts : -1))) return;
   h[m] = { pts, name: (store.get('name', '') || 'YOU').toUpperCase() }; store.set('highs', h);
 }
+/* leaderboard entries: Daily (first attempt only) and Unlimited games. On this device until the online board is connected. */
+function recordBoard(title, pts){
+  const t = title || '', board = /^Ballin #/.test(t) ? (/Replay/.test(t) ? null : 'daily') : /^Unlimited/.test(t) ? 'unlimited' : null;
+  if (!board) return;
+  const lb = store.get('lb', { daily: [], unlimited: [] });
+  lb[board].push({ pts, name: (store.get('name', '') || 'YOU').toUpperCase(), when: Date.now(), no: board === 'daily' ? dailyNo(dayNum()) : null });
+  lb[board] = lb[board].sort((a, b) => b.pts - a.pts).slice(0, 25); store.set('lb', lb);
+}
+function leaderboard(){
+  hud(null);
+  const lb = store.get('lb', { daily: [], unlimited: [] });
+  const col = (name, rows, daily) => `<div class="lbcol"><h3>${name}</h3>${rows.length ? `<ol>${rows.slice(0, 10).map((r, i) => `<li class="${i < 3 ? 'top' + (i + 1) : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}${daily && r.no ? ` <small>#${r.no}</small>` : ''}</span><b>${r.pts}</b></li>`).join('')}</ol>` : '<p class="hint">No scores yet. Go play!</p>'}</div>`;
+  app.innerHTML = `<section class="band"><div class="col lbwrap"><h2 class="q td">LEADERBOARD</h2>
+    <p class="hint" style="text-align:center">Highest scores on this device for now. The all-players board is coming soon. Set your name in Settings.</p>
+    <div class="lbgrid">${col('Daily', lb.daily, true)}${col('Unlimited', lb.unlimited)}</div>
+    <div class="actions"><button class="btn ghost" data-go="home">Locker room</button></div></div></section>`;
+}
 function ticker(){   // a fresh random sports quote every time the page changes
   const t = document.getElementById('tick'); if (!t) return;
   // three different quotes scrolling at once (Max), never the same lead quote twice in a row
@@ -1098,7 +1116,7 @@ function knockoutSoon(){
 const views = { home, daily, knockout: KNOCKOUT_ON ? knockout : knockoutSoon, unlimited: unlimitedPick, 'unlimited-all': () => unlimited(true), archive };
 if (DAILY_ONLY){ Object.keys(views).forEach(v => { if (v !== 'home' && v !== 'daily') delete views[v]; }); views.unlimited = () => unlimited(true); }
 else Object.keys(SPORTS).forEach(k => { views['unlimited-' + k] = () => unlimitedSport(k, true); });
-views.yoursport = yourSport; views.devupdates = devUpdates; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
+views.yoursport = yourSport; views.devupdates = devUpdates; views.leaderboard = leaderboard; Object.keys(SPORTS).forEach(k => { views['sport-' + k] = () => sportMode(k); });
 function route(v){
   route.clean(); hud(null); document.body.classList.remove('turf'); ticker();
   if (!views[v] || (SPORT_LOCKED && (v === 'yoursport' || v.startsWith('sport-')))) v = 'home';
