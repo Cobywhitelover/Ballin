@@ -19,6 +19,8 @@ const DEV_UPDATES = [
   { t: 'Dec 10, 2026 · 5:55 PM CT', title: 'Unlimited going pay to play + Your sport coming soon', text: 'Unlimited mode will be pay to play in about a week or so, for 2-5 dollars (Just a heads up) and coming soon is your sport only mode!' },
 ];
 const NEW_DAY = 345;   // pool additions (Dec 2026) only reach dailies from this number on, so dailies already out stay identical
+// shown daily number: Max restarted the count so Dec 11 2026 (UTC) is Ballin #2; the puzzles still come from dayNum()
+const dailyNo = d => d - 342;
 const EPOCH = Date.UTC(2026, 0, 1);                 // Ballin #1 = Jan 1 2026 (UTC)
 const PRICES = { knockout: "$2", unlimited: "$1", sport: "$1", allSports: "$5" }; // shown on cards; payments not wired up
 const BONUS = { first: 10, td: 70, fg: 30 };        // points on top of rarity points
@@ -443,11 +445,11 @@ function copyBtn(text, label = 'Copy result'){
 
 /* ---------- DAILY ---------- */
 function daily(){
-  const n = dayNum(), key = 'ladder:' + n, title = `Ballin #${n + 1} · ${dateLabel(n)}`;
+  const n = dayNum(), key = 'ladder:' + n, title = `Ballin #${dailyNo(n)} · ${dateLabel(n)}`;
   const show = (r, practice) => {
     hud(null);
     const off = store.get(key);
-    const cp = copyBtn(shareText(n + 1, off || r), 'Share result');
+    const cp = copyBtn(shareText(dailyNo(n), off || r), 'Share result');
     app.innerHTML = `<section class="band"><div class="col">${ladderSummary(practice ? title + ' · Replay' : title, r)}
       ${practice && off ? `<p class="hint">Replay: your official result today stays <b>${ladderOf(off.pts)[1]} · ${off.pts} pts</b>.</p>` : ''}
       <p class="next">Next daily in <b id="cd">${countdown()}</b></p>
@@ -1012,7 +1014,7 @@ const DAILY_ONLY = true;   // other modes switched off for now; set to false to 
 function home(){
   const n = dayNum(), done = store.get('ladder:' + n), st = store.get('stats', { played: 0 });
   const cards = [
-    ['daily', 'Daily climb', `Seven new sports questions. Rack up points and climb all five levels. Today is Ballin #${n + 1}.`, 'Free', done ? 'See result' : 'Play today'],
+    ['daily', 'Daily climb', `Seven new sports questions. Rack up points and climb all five levels. Today is Ballin #${dailyNo(n)}.`, 'Free', done ? 'See result' : 'Play today'],
     ['unlimited', 'Unlimited', DAILY_ONLY ? 'Game after game with brand-new questions every time. Your run keeps going until you stop.' : 'Endless games with new questions every time: all sports mixed, or pick basketball, baseball, football, hockey or soccer.', PRICES.unlimited, 'Start'],
     ['yoursport', 'Your sport', `Pick basketball, baseball, football, hockey or soccer (You're the Manager). ${PRICES.sport} a sport or ${PRICES.allSports} for all five.`, `${PRICES.sport} / ${PRICES.allSports}`, 'Pick a sport'],
     ['knockout', 'Knockout', 'You versus five CPUs. The lowest score each round goes home.', 'COMING SOON!', '', true]
