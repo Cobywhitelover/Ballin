@@ -122,13 +122,52 @@ function suggest(q, text){
 }
 const norm1 = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 
+/* Autofill, buffed (Max): up to 3 names as you type. Matches the start of a full name or of any first/last name
+   from 3 letters, forgives a slip or two, and fixes misspelled full names. Tab or tap fills; arrows pick; Enter on a
+   picked name fills it and answers. */
+function suggestions(q, text){
+  const t = norm1(text || ''), tc = t.replace(/ /g, ''); if (tc.length < 3) return [];
+  const out = [], list = scored(q);
+  list.forEach((a, rank) => {
+    let best = 99;
+    for (const nm of new Set([a.name, ...(q.answers[rank] || []).slice(1)])){
+      const full = norm1(unsuf(nm)), fc = full.replace(/ /g, ''), words = full.split(' ');
+      if (!fc) continue;
+      if (fc === tc){ best = -1; break; }
+      if (fc.startsWith(tc)) best = Math.min(best, 0);
+      else if (words.some(w => w === tc)) best = Math.min(best, .8);   /* a whole first or last name */
+      else if (words.some(w => w.length > tc.length && w.startsWith(tc))) best = Math.min(best, 1);
+      if (best <= 0) continue;
+      const tw = t.split(' ');
+      if (tw.length >= 2 && words.length >= 2 && tw[0] === words[0]){ const rest = tw.slice(1).join(''), last = words.slice(1).join('');
+        if (rest.length >= 1 && (last.startsWith(rest) || (rest.length >= 3 && lev(rest, last.slice(0, rest.length)) <= 1))) best = Math.min(best, .5); }
+      const slip = tc.length >= 7 ? 2 : tc.length >= 4 ? 1 : 0;
+      if (slip && tc.length < fc.length){ const d = lev(tc, fc.slice(0, tc.length)); if (d <= slip) best = Math.min(best, 2 + d); }
+      if (slip) for (const w of words) if (w.length >= tc.length && tc.length >= 4){ const d = lev(tc, w.slice(0, tc.length)); if (d <= 1) best = Math.min(best, 3 + d); }
+      if (Math.abs(tc.length - fc.length) <= 3){ const d = lev(tc, fc); if (d <= Math.max(2, Math.round(fc.length * .25))) best = Math.min(best, 2 + d); }
+    }
+    if (best < 99) out.push({ a, s: best, rank });
+  });
+  out.sort((x, y) => x.s - y.s || x.rank - y.rank);
+  if (out.length && out[0].s <= 1) for (let k = out.length - 1; k >= 0; k--) if (out[k].s >= 3) out.splice(k, 1);   /* fuzzy word matches only when nothing closer */
+  const seen = new Set(); return out.filter(o => !seen.has(o.a.name) && seen.add(o.a.name)).slice(0, 3).map(o => o.a);
+}
 function autofill(inp, host, q){
-  const sug = document.createElement('button'); sug.type = 'button'; sug.className = 'sugg'; sug.hidden = true; host.appendChild(sug);
-  const fill = () => { if (sug.hidden) return; inp.value = sug.dataset.n; sug.hidden = true; inp.focus(); };
-  sug.onclick = fill;
-  inp.addEventListener('input', () => { const a = suggest(q, inp.value); sug.hidden = !a; if (a){ sug.dataset.n = a.name; sug.textContent = a.name + '?'; } });
-  inp.addEventListener('keydown', e => { if (e.key === 'Tab' && !sug.hidden){ e.preventDefault(); fill(); } });
-  return sug;
+  const box = document.createElement('div'); box.className = 'sugg'; box.hidden = true; box.setAttribute('role', 'listbox'); host.appendChild(box);
+  let items = [], sel = -1;
+  const draw = () => { box.innerHTML = items.map((a, i) => `<button type="button" class="sg${i === sel ? ' on' : ''}" data-i="${i}">${esc(a.name)}</button>`).join('') + '<small>TAB</small>'; box.hidden = !items.length; };
+  const fill = i => { const a = items[i]; if (!a) return false; inp.value = a.name; items = []; sel = -1; draw(); inp.focus(); return true; };
+  box.addEventListener('pointerdown', e => { const b = e.target.closest('.sg'); if (b){ e.preventDefault(); fill(+b.dataset.i); } });
+  inp.addEventListener('input', () => { items = suggestions(q, inp.value); sel = -1; draw(); });
+  inp.addEventListener('keydown', e => {
+    if (!items.length) return;
+    if (e.key === 'Tab'){ e.preventDefault(); fill(sel < 0 ? 0 : sel); }
+    else if (e.key === 'ArrowDown'){ e.preventDefault(); sel = (sel + 1) % items.length; draw(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); sel = (sel - 1 + items.length) % items.length; draw(); }
+    else if (e.key === 'Enter' && sel >= 0){ fill(sel); }   // fills, then the form submits it
+    else if (e.key === 'Escape'){ items = []; draw(); }
+  });
+  return box;
 }
 
 /* ---------- tiers → yards ----------

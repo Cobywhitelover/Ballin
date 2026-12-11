@@ -1,3 +1,11 @@
+/* Clean scraped names (Max's autofill showed "Category:Brett Favre"): drop wiki category entries and strip
+   disambiguation notes like "Billy Hamilton (21st-century)" or "Bob Johnson (P)". */
+(() => {
+  const D = window.BALLIN_ROSTER_DATA; if (!D) return;
+  const junk = new Set(); D.names.forEach((n, i) => { if (/^category:/i.test(n)) junk.add(i); });
+  D.names = D.names.map(n => n.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+/g, ' ').trim());
+  if (junk.size) for (const p of D.pools) p.m = p.m.filter(m => !junk.has(m[0]));
+})();
 /* (The MLB additions that used to be here are now in rosters-data.js: every MLB team was rebuilt from the MLB Stats API, Dec 2026.) */
 
 /* NFL "anyone who has played for" lists only had 2012+ rosters (Max: Bart Starr rejected for the Packers).
