@@ -981,10 +981,12 @@ function ladderScreen(title, qs, base, onDone){
         arena.appendChild(nc);
         // result stays 4 seconds (Max); a click or tap anywhere skips straight to the next question
         let n = 4, done = false; nc.querySelector('b').textContent = n;
-        const hint = document.createElement('div'); hint.className = 'rskip'; hint.textContent = 'CLICK TO SKIP'; rb.appendChild(hint);
-        const go = () => { if (done) return; done = true; arena.removeEventListener('pointerdown', skip); rb.remove(); dim.remove(); nc.remove(); step(i + 1); };
+        const hint = document.createElement('div'); hint.className = 'rskip'; hint.textContent = matchMedia('(pointer: fine)').matches ? 'CLICK OR PRESS SPACE TO SKIP' : 'TAP TO SKIP'; rb.appendChild(hint);
+        const go = () => { if (done) return; done = true; arena.removeEventListener('pointerdown', skip); removeEventListener('keydown', key); rb.remove(); dim.remove(); nc.remove(); step(i + 1); };
         const skip = e => { if (e.target.closest('input,button,a')) return; e.preventDefault(); go(); };
-        later(() => arena.addEventListener('pointerdown', skip), 150);
+        const key = e => { if (e.code === 'Space' || e.key === ' '){ e.preventDefault(); go(); } };   // spacebar skips on a computer (Max)
+        later(() => { arena.addEventListener('pointerdown', skip); addEventListener('keydown', key); }, 150);
+        current.cleanup.push(() => removeEventListener('keydown', key));
         current.cleanup.push(() => arena.removeEventListener('pointerdown', skip));
         const tick = () => { if (done) return; n--; if (n > 0){ nc.querySelector('b').textContent = n; SND('tick'); later(tick, 1000); } else go(); };
         later(tick, 1000);
