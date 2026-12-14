@@ -576,3 +576,13 @@ body.home .hero{padding-bottom:8px}
 .home-calm footer,.home-calm .foot{opacity:.5}
 .home-calm .maint{font-size:9px!important}
 .home-calm .devup-btn{padding:6px 10px!important}
+/* home boxes: a yellow line that snakes around each outline (Max) */
+@property --snake{syntax:'<angle>';inherits:false;initial-value:0deg}
+.home-calm .card{position:relative}
+.home-calm .card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;
+  background:conic-gradient(from var(--snake),transparent 0deg,transparent 280deg,rgba(255,214,10,.15) 300deg,#ffd60a 350deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:snake 4.5s linear infinite}
+.home-calm .grid .card:nth-child(2)::after{animation-delay:-1.1s}.home-calm .grid .card:nth-child(3)::after{animation-delay:-2.2s}.home-calm .grid .card:nth-child(4)::after{animation-delay:-3.3s}
+@keyframes snake{to{--snake:360deg}}
+@media (prefers-reduced-motion:reduce){.home-calm .card::after{animation:none}}
