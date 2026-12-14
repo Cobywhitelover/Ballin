@@ -1152,6 +1152,7 @@ function home(){
       <div class="row"><span class="price">${['unlimited', 'yoursport'].includes(c[0]) ? `<s>${c[3]}</s><b class="free-now">FREE <small>(for now)</small></b>` : c[3]}</span>${c[5] ? '' : c[0] === 'yoursport' && SPORT_LOCKED ? '<button class="btn" disabled>🔒 Locked</button>' : `<button class="btn" data-go="${c[0]}">${c[4]}</button>`}</div></div>`).join('')}${note}</div>
 
       <div class="hs"><span>Games played <b>${st.played}</b></span><span>Best score <b>${st.best ? st.best + ' pts' : '—'}</b></span><span>Top level <b>${st.best ? ladderOf(st.best)[1].replace(/^THE /, '') : '—'}</b></span></div></div></section>`;
+  document.body.classList.add('home-calm'); current.cleanup.push(() => document.body.classList.remove('home-calm'));   /* calmer home screen (Max) */
   startClock();
 }
 
